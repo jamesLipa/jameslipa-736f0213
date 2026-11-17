@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Game rules (XP, levels, streaks, cart, checkout) live as pure functions in `src/lib/game/engine.ts` with tests in `engine.test.ts`; UI calls them only through `src/lib/game/store.ts`, which adds sound/animation side effects. Why: keeps rules testable and effects in one place.
+- Catalog content (categories, micro tasks, plans, levels, achievements, contact) lives in `src/lib/game/data.ts`. Why: single source for copy and prices.
+- Player progress is stored in browser localStorage until accounts are added. Why: first version has no backend.
+- UI sounds are synthesized with Web Audio in `src/lib/game/sound.ts` (no audio files). Why: zero assets, instant playback.
