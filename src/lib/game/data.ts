@@ -148,7 +148,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "streak-7", name: "Imparable", description: "Racha de 7 días", icon: "⚡" },
   { id: "first-purchase", name: "Ya estoy dentro", description: "Completa tu primer registro", icon: "🔑" },
   { id: "level-3", name: "Builder", description: "Alcanza el nivel 03", icon: "💎" },
+  { id: "ai-first", name: "A tu medida", description: "Completa tu primera misión personalizada", icon: "✨" },
 ];
+
+/** Shown on every registration plan, the cart and checkout. */
+export const PAYMENT_FACILITIES = {
+  title: "Facilidades de pago disponibles",
+  detail: "Pregunta por las opciones de pago de tu plan por WhatsApp.",
+};
 
 export const CONTACT = {
   whatsapp: "5213312345233",

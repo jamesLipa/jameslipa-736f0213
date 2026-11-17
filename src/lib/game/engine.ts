@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, CATEGORIES, LEVELS, findTask, getPlan, type Achievement, type Level } from "./data";
+import { ACHIEVEMENTS, CATEGORIES, LEVELS, findTask, getCategory, getPlan, type Achievement, type Level } from "./data";
 
 export type Purchase = {
   id: string;
@@ -19,6 +19,28 @@ export type CheckoutCustomer = {
   goal: string;
 };
 
+export type AiTaskKind = "micro" | "mision";
+
+/** Personalized task recommended by AI for one category. XP is set by the rules here, never by the model. */
+export type AiTask = {
+  id: string;
+  slug: string;
+  kind: AiTaskKind;
+  title: string;
+  prompt: string;
+  steps: string[];
+  minutes: number;
+  xp: number;
+  reason: string;
+  createdAt: string;
+};
+
+export type AiRecommendation = {
+  reason: string;
+  microTask: { title: string; prompt: string; minutes: number };
+  mission: { title: string; prompt: string; steps: string[]; minutes: number };
+};
+
 export type GameState = {
   version: 1;
   xp: number;
@@ -31,6 +53,7 @@ export type GameState = {
   purchases: Purchase[];
   achievements: string[];
   waitlist: string[];
+  aiTasks: AiTask[];
   soundOn: boolean;
   introSeen: boolean;
 };
@@ -47,6 +70,7 @@ export const INITIAL_STATE: GameState = {
   purchases: [],
   achievements: [],
   waitlist: [],
+  aiTasks: [],
   soundOn: true,
   introSeen: false,
 };
@@ -55,6 +79,9 @@ export const WELCOME_XP = 20;
 export const WAITLIST_XP = 10;
 export const STREAK_BONUS_PER_DAY = 10;
 export const STREAK_BONUS_CAP_DAYS = 5;
+/** Personalized (extra) tasks pay more than the 4 base tasks of a category (max 60 XP). */
+export const AI_MICRO_XP = 80;
+export const AI_MISSION_XP = 150;
 
 /** Local calendar day, YYYY-MM-DD. */
 export function dayKey(date: Date): string {
@@ -140,6 +167,7 @@ export function evaluateAchievements(state: GameState, today: string): string[] 
   if (Math.max(streak, state.bestStreak) >= 7) earned.push("streak-7");
   if (state.purchases.length >= 1) earned.push("first-purchase");
   if (getLevelInfo(state.xp).current.level >= 3) earned.push("level-3");
+  if ((state.aiTasks ?? []).some((t) => state.completed[t.id])) earned.push("ai-first");
   return earned;
 }
 
@@ -168,16 +196,12 @@ function finalize(prev: GameState, next: GameState, gained: number, streakBonus:
 
 export class GameError extends Error {}
 
-export function completeTask(state: GameState, taskId: string, answer: string, now: Date): Outcome {
-  const found = findTask(taskId);
-  if (!found) throw new GameError("Tarea no encontrada");
-  if (state.completed[taskId]) throw new GameError("Ya completaste esta tarea");
-  if (!isTaskUnlocked(state, taskId)) throw new GameError("Completa la tarea anterior primero");
+function applyCompletion(state: GameState, taskId: string, baseXp: number, answer: string, now: Date): Outcome {
   if (answer.trim().length < 3) throw new GameError("Escribe tu respuesta para completar la tarea");
   const today = dayKey(now);
   const { state: active, firstToday } = registerActivity(state, today);
   const streakBonus = firstToday ? streakBonusFor(active.streak) : 0;
-  const gained = found.task.xp + streakBonus;
+  const gained = baseXp + streakBonus;
   const next: GameState = {
     ...active,
     xp: active.xp + gained,
@@ -185,6 +209,70 @@ export function completeTask(state: GameState, taskId: string, answer: string, n
     answers: { ...active.answers, [taskId]: answer.trim() },
   };
   return finalize(state, next, gained, streakBonus, today);
+}
+
+export function completeTask(state: GameState, taskId: string, answer: string, now: Date): Outcome {
+  const found = findTask(taskId);
+  if (!found) throw new GameError("Tarea no encontrada");
+  if (state.completed[taskId]) throw new GameError("Ya completaste esta tarea");
+  if (!isTaskUnlocked(state, taskId)) throw new GameError("Completa la tarea anterior primero");
+  return applyCompletion(state, taskId, found.task.xp, answer, now);
+}
+
+export function hasRegistration(state: GameState): boolean {
+  return state.purchases.length > 0;
+}
+
+export function aiTasksFor(state: GameState, slug: string): { pending: AiTask[]; done: AiTask[] } {
+  const all = (state.aiTasks ?? []).filter((t) => t.slug === slug);
+  return { pending: all.filter((t) => !state.completed[t.id]), done: all.filter((t) => state.completed[t.id]) };
+}
+
+const clean = (v: string, max: number) => v.replace(/\s+/g, " ").trim().slice(0, max);
+const clampMinutes = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number.isFinite(n) ? n : min)));
+
+/** Saves a fresh AI recommendation for a category, replacing that category's unfinished personalized tasks. */
+export function addAiRecommendation(state: GameState, slug: string, rec: AiRecommendation, now: Date): GameState {
+  if (!hasRegistration(state)) throw new GameError("Completa tu registro para desbloquear misiones personalizadas");
+  if (!getCategory(slug)) throw new GameError("Categoría no encontrada");
+  if (!rec.microTask.title.trim() || !rec.mission.title.trim()) throw new GameError("La recomendación llegó incompleta, intenta de nuevo");
+  const stamp = now.getTime().toString(36);
+  const reason = clean(rec.reason, 240);
+  const createdAt = now.toISOString();
+  const micro: AiTask = {
+    id: `${slug}:ai:${stamp}:micro`,
+    slug,
+    kind: "micro",
+    title: clean(rec.microTask.title, 60),
+    prompt: clean(rec.microTask.prompt, 300),
+    steps: [],
+    minutes: clampMinutes(rec.microTask.minutes, 5, 20),
+    xp: AI_MICRO_XP,
+    reason,
+    createdAt,
+  };
+  const mission: AiTask = {
+    id: `${slug}:ai:${stamp}:mision`,
+    slug,
+    kind: "mision",
+    title: clean(rec.mission.title, 60),
+    prompt: clean(rec.mission.prompt, 300),
+    steps: rec.mission.steps.map((x) => clean(x, 140)).filter(Boolean).slice(0, 4),
+    minutes: clampMinutes(rec.mission.minutes, 15, 60),
+    xp: AI_MISSION_XP,
+    reason,
+    createdAt,
+  };
+  const kept = (state.aiTasks ?? []).filter((t) => t.slug !== slug || state.completed[t.id]);
+  return { ...state, aiTasks: [...kept, micro, mission] };
+}
+
+export function completeAiTask(state: GameState, taskId: string, answer: string, now: Date): Outcome {
+  const task = (state.aiTasks ?? []).find((t) => t.id === taskId);
+  if (!task) throw new GameError("Misión no encontrada");
+  if (!hasRegistration(state)) throw new GameError("Completa tu registro para desbloquear misiones personalizadas");
+  if (state.completed[taskId]) throw new GameError("Ya completaste esta misión");
+  return applyCompletion(state, taskId, task.xp, answer, now);
 }
 
 export function addToCart(state: GameState, planId: string): { state: GameState; added: boolean } {
