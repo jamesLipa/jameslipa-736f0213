@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { CATEGORIES, PLANS } from "./data";
 import {
+  AI_MICRO_XP,
   INITIAL_STATE,
+  addAiRecommendation,
   addToCart,
+  aiTasksFor,
+  completeAiTask,
+  hasRegistration,
   cartTotal,
   checkout,
   completeTask,
@@ -99,5 +104,45 @@ describe("carrito y checkout", () => {
 
   it("no se puede hacer checkout con el carrito vacío", () => {
     expect(() => checkout(INITIAL_STATE, customer, day(5))).toThrow();
+  });
+});
+
+describe("misiones personalizadas", () => {
+  const rec = {
+    reason: "Ya definiste tu sonido",
+    microTask: { title: "Tu primer beat", prompt: "Describe el beat", minutes: 10 },
+    mission: { title: "Demo de 30 segundos", prompt: "Graba una demo", steps: ["Uno", "Dos", "Tres"], minutes: 30 },
+  };
+  const registered = () => {
+    const s = addToCart(INITIAL_STATE, "probadita").state;
+    return checkout(s, customer, day(5)).state;
+  };
+
+  it("solo se desbloquean después de completar un registro", () => {
+    expect(hasRegistration(INITIAL_STATE)).toBe(false);
+    expect(() => addAiRecommendation(INITIAL_STATE, "musica", rec, day(6))).toThrow();
+    expect(hasRegistration(registered())).toBe(true);
+  });
+
+  it("dan más XP que las micro tareas base: 80 la micro tarea extra y 150 la misión", () => {
+    const s = addAiRecommendation(registered(), "musica", rec, day(6));
+    const { pending } = aiTasksFor(s, "musica");
+    expect(pending.map((t) => [t.kind, t.xp])).toEqual([["micro", 80], ["mision", 150]]);
+    const maxBase = Math.max(...CATEGORIES.flatMap((c) => c.tasks.map((t) => t.xp)));
+    expect(AI_MICRO_XP).toBeGreaterThan(maxBase);
+    const before = s.xp;
+    const out = completeAiTask(s, pending[1]!.id, "Grabé mi demo", day(6));
+    expect(out.state.xp - before).toBe(150 + out.streakBonus);
+    expect(out.state.achievements).toContain("ai-first");
+  });
+
+  it("cada categoría guarda sus propias misiones y el progreso completado se conserva", () => {
+    let s = addAiRecommendation(registered(), "musica", rec, day(6));
+    s = addAiRecommendation(s, "arte", rec, day(6));
+    const done = completeAiTask(s, aiTasksFor(s, "musica").pending[0]!.id, "Listo", day(6)).state;
+    const refreshed = addAiRecommendation(done, "musica", rec, day(7));
+    expect(aiTasksFor(refreshed, "musica").done).toHaveLength(1);
+    expect(aiTasksFor(refreshed, "musica").pending).toHaveLength(2);
+    expect(aiTasksFor(refreshed, "arte").pending).toHaveLength(2);
   });
 });

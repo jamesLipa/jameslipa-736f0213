@@ -34,3 +34,4 @@ use the editor.
 - Catalog content (categories, micro tasks, plans, levels, achievements, contact) lives in `src/lib/game/data.ts`. Why: single source for copy and prices.
 - Player progress is stored in browser localStorage until accounts are added. Why: first version has no backend.
 - UI sounds are synthesized with Web Audio in `src/lib/game/sound.ts` (no audio files). Why: zero assets, instant playback.
+- AI recommendations go through `src/lib/ai/recommend.functions.ts` (validated server function) → `recommend.server.ts` (Lovable AI Gateway, Responses API, structured output). The model only writes task text; XP values and unlock rules stay in `engine.ts`. Why: players can't get XP from model output, and prompts/keys stay server-side.

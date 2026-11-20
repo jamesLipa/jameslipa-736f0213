@@ -3,7 +3,7 @@ import { toast } from "sonner";
 
 import { getPlan } from "./data";
 import * as engine from "./engine";
-import { GameError, INITIAL_STATE, type CheckoutCustomer, type GameState, type Outcome } from "./engine";
+import { GameError, INITIAL_STATE, type AiRecommendation, type CheckoutCustomer, type GameState, type Outcome } from "./engine";
 import { confettiBurst, emitFx } from "./fx";
 import { play, setSoundEnabled, vibrate } from "./sound";
 
@@ -109,6 +109,45 @@ export const game = {
       fail(e);
       return false;
     }
+  },
+
+  completeAiTask(taskId: string, answer: string, origin?: { x: number; y: number }): boolean {
+    try {
+      const outcome = engine.completeAiTask(state, taskId, answer, new Date());
+      setState(outcome.state);
+      vibrate([20, 40, 20]);
+      void confettiBurst("gold", undefined);
+      celebrate(outcome, "Misión personalizada", origin);
+      return true;
+    } catch (e) {
+      fail(e);
+      return false;
+    }
+  },
+
+  saveRecommendation(slug: string, rec: AiRecommendation): boolean {
+    try {
+      setState(engine.addAiRecommendation(state, slug, rec, new Date()));
+      play("unlock");
+      vibrate([15, 30, 15]);
+      void confettiBurst("small");
+      return true;
+    } catch (e) {
+      fail(e);
+      return false;
+    }
+  },
+
+  aiError(message: string) {
+    play("error");
+    vibrate(60);
+    toast.error(message);
+  },
+
+  shared(message: string) {
+    play("add");
+    vibrate([15, 30, 15]);
+    toast.success(message);
   },
 
   addToCart(planId: string, from?: DOMRect) {

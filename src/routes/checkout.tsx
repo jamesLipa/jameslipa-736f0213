@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { KeyRound, MessageCircle, Phone, ShieldCheck, Sparkles } from "lucide-react";
+import { CreditCard, KeyRound, MessageCircle, Phone, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
 import { PlanBadge } from "@/components/app/PlanBadge";
-import { CATEGORIES, CONTACT, getPlan } from "@/lib/game/data";
+import { CATEGORIES, CONTACT, PAYMENT_FACILITIES, getPlan } from "@/lib/game/data";
 import { cartTotal, formatMXN, type CheckoutCustomer, type Purchase } from "@/lib/game/engine";
 import { game, useGame, useGameHydrated } from "@/lib/game/store";
 import { cn } from "@/lib/utils";
@@ -204,6 +204,13 @@ function CheckoutPage() {
               <span className="text-sm text-muted-foreground">Total</span>
               <span className="font-display text-3xl font-extrabold">{formatMXN(totalMXN)}</span>
             </div>
+            <div className="mt-4 flex items-start gap-2 rounded-2xl border border-gold/40 p-3 text-xs">
+              <CreditCard className="mt-0.5 size-4 shrink-0 text-gold" />
+              <span>
+                <span className="block font-semibold text-gold">{PAYMENT_FACILITIES.title}</span>
+                <span className="text-muted-foreground">Al enviar tu registro por WhatsApp te compartimos las opciones de pago de tu plan.</span>
+              </span>
+            </div>
           </div>
         </motion.aside>
       </div>
@@ -242,6 +249,7 @@ function Success({ purchase }: { purchase: Purchase }) {
     c.instagram ? `Instagram: ${c.instagram}` : "",
     `Categoría: ${c.category}`,
     `Quiero construir: ${c.goal}`,
+    "Me interesa conocer las facilidades de pago disponibles.",
   ]
     .filter(Boolean)
     .join("\n");

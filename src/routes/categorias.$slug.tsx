@@ -3,12 +3,16 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, Check, Clock, Lock, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { AiMissions } from "@/components/app/AiMissions";
+import { ShareButton } from "@/components/app/ShareProgress";
 import { XpBar } from "@/components/app/XpBar";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { CATEGORIES, getCategory, type MicroTask } from "@/lib/game/data";
-import { categoryProgress, isTaskUnlocked } from "@/lib/game/engine";
+import { CATEGORIES, getCategory } from "@/lib/game/data";
+import { categoryProgress, isTaskUnlocked, type AiTask } from "@/lib/game/engine";
 import { game, useGame } from "@/lib/game/store";
 import { cn } from "@/lib/utils";
+
+type SheetTask = { id: string; title: string; prompt: string; minutes: number; xp: number; steps: string[]; ai: AiTask["kind"] | null };
 
 export const Route = createFileRoute("/categorias/$slug")({
   loader: ({ params }) => {
@@ -20,7 +24,7 @@ export const Route = createFileRoute("/categorias/$slug")({
     meta: loaderData
       ? [
           { title: `${loaderData.name} · Micro tareas | James Lipa Global Community` },
-          { name: "description", content: `${loaderData.description} Completa 4 micro tareas y gana XP.` },
+          { name: "description", content: `${loaderData.description} Completa micro tareas, misiones personalizadas y gana XP.` },
           { property: "og:title", content: `${loaderData.name} | James Lipa Global Community` },
           { property: "og:description", content: loaderData.description },
           { property: "og:type", content: "website" },
@@ -36,7 +40,7 @@ function CategoryPage() {
   const category = getCategory(slug)!;
   const s = useGame();
   const { done, total } = categoryProgress(s, slug);
-  const [active, setActive] = useState<MicroTask | null>(null);
+  const [active, setActive] = useState<SheetTask | null>(null);
   const idx = CATEGORIES.findIndex((c) => c.slug === slug);
   const next = CATEGORIES[(idx + 1) % CATEGORIES.length] ?? CATEGORIES[0]!;
   const earned = category.tasks.filter((t) => s.completed[t.id]).reduce((a, t) => a + t.xp, 0);
@@ -56,9 +60,12 @@ function CategoryPage() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-background/10" />
         <div className="relative mx-auto flex h-full max-w-3xl flex-col justify-between px-4 py-5">
-          <Link to="/categorias" onClick={() => game.tap()} className="glass flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold">
-            <ArrowLeft className="size-3.5" /> Categorías
-          </Link>
+          <div className="flex items-center justify-between">
+            <Link to="/categorias" onClick={() => game.tap()} className="glass flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold">
+              <ArrowLeft className="size-3.5" /> Categorías
+            </Link>
+            <ShareButton slug={slug} label="Compartir progreso" />
+          </div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
             <p className="hud-label text-primary">Categoría {String(category.number).padStart(2, "0")} / 26</p>
             <h1 className="mt-1 text-5xl font-extrabold sm:text-6xl">{category.name}</h1>
@@ -96,7 +103,7 @@ function CategoryPage() {
                   disabled={!unlocked && !isDone}
                   onClick={() => {
                     game.tap();
-                    setActive(t);
+                    setActive({ ...t, steps: [], ai: null });
                   }}
                   className={cn(
                     "glass relative flex w-full items-center gap-4 rounded-3xl p-4 text-left transition-all",
@@ -145,6 +152,8 @@ function CategoryPage() {
           )}
         </AnimatePresence>
 
+        <AiMissions slug={slug} onOpen={(t) => setActive({ ...t, ai: t.kind })} />
+
         <Link
           to="/categorias/$slug"
           params={{ slug: next.slug }}
@@ -165,7 +174,7 @@ function CategoryPage() {
   );
 }
 
-function TaskSheet({ task, onClose }: { task: MicroTask | null; onClose: () => void }) {
+function TaskSheet({ task, onClose }: { task: SheetTask | null; onClose: () => void }) {
   const s = useGame();
   const [answer, setAnswer] = useState("");
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -184,11 +193,21 @@ function TaskSheet({ task, onClose }: { task: MicroTask | null; onClose: () => v
       <SheetContent side="bottom" className="mx-auto max-w-2xl rounded-t-[2rem] border-border bg-surface p-6 pb-10">
         {task && (
           <div>
-            <p className="hud-label text-primary">
-              Micro tarea · {task.minutes} min · +{task.xp} XP
+            <p className={cn("hud-label", task.ai ? "text-gold" : "text-primary")}>
+              {task.ai === "mision" ? "Misión personalizada" : task.ai ? "Micro tarea extra" : "Micro tarea"} · {task.minutes} min · +{task.xp} XP
             </p>
             <SheetTitle className="mt-2 font-display text-3xl font-extrabold">{task.title}</SheetTitle>
             <SheetDescription className="mt-1 text-base text-muted-foreground">{task.prompt}</SheetDescription>
+            {task.steps.length > 0 && (
+              <ol className="mt-4 flex flex-col gap-2">
+                {task.steps.map((step, i) => (
+                  <li key={i} className="flex items-start gap-3 text-sm">
+                    <span className="bg-gold-gradient grid size-6 shrink-0 place-items-center rounded-full font-mono text-xs font-bold text-gold-foreground">{i + 1}</span>
+                    <span className="pt-0.5">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
             {isDone ? (
               <div className="glass mt-5 rounded-2xl p-4">
                 <p className="hud-label text-gold">Tu respuesta</p>
@@ -199,7 +218,8 @@ function TaskSheet({ task, onClose }: { task: MicroTask | null; onClose: () => v
                 onSubmit={(e) => {
                   e.preventDefault();
                   const r = btnRef.current?.getBoundingClientRect();
-                  const ok = game.completeTask(task.id, answer, r ? { x: r.left + r.width / 2, y: r.top } : undefined);
+                  const origin = r ? { x: r.left + r.width / 2, y: r.top } : undefined;
+                  const ok = task.ai ? game.completeAiTask(task.id, answer, origin) : game.completeTask(task.id, answer, origin);
                   if (ok) {
                     setAnswer("");
                     setTimeout(onClose, 450);
@@ -220,7 +240,10 @@ function TaskSheet({ task, onClose }: { task: MicroTask | null; onClose: () => v
                   whileTap={{ scale: 0.95 }}
                   type="submit"
                   disabled={answer.trim().length < 3}
-                  className="bg-cta shimmer-sweep mt-4 flex w-full items-center justify-center gap-2 rounded-full py-4 font-mono text-sm font-extrabold tracking-widest text-primary-foreground shadow-glow disabled:opacity-40"
+                  className={cn(
+                    "shimmer-sweep mt-4 flex w-full items-center justify-center gap-2 rounded-full py-4 font-mono text-sm font-extrabold tracking-widest disabled:opacity-40",
+                    task.ai ? "bg-gold-gradient text-gold-foreground shadow-gold" : "bg-cta text-primary-foreground shadow-glow",
+                  )}
                 >
                   <Sparkles className="size-4" /> COMPLETAR · +{task.xp} XP
                 </motion.button>

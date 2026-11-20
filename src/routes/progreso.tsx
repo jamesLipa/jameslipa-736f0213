@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Flame, Lock, RotateCcw } from "lucide-react";
 
+import { ShareButton, focusCategorySlug } from "@/components/app/ShareProgress";
 import { XpBar } from "@/components/app/XpBar";
 import { ACHIEVEMENTS, CATEGORIES, LEVELS, getPlan } from "@/lib/game/data";
 import { dayKey, displayStreak, formatMXN, getLevelInfo } from "@/lib/game/engine";
@@ -36,12 +37,16 @@ function ProgressPage() {
     d.setDate(now.getDate() - (6 - i));
     return { key: dayKey(d), label: WEEK[d.getDay()], today: i === 6 };
   });
-  const tasksDone = Object.keys(s.completed).length;
+  const tasksDone = CATEGORIES.flatMap((c) => c.tasks).filter((t) => s.completed[t.id]).length;
+  const aiDone = s.aiTasks.filter((t) => s.completed[t.id]).length;
   const totalTasks = CATEGORIES.length * 4;
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-8">
-      <p className="hud-label text-primary">Your progress</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="hud-label text-primary">Your progress</p>
+        <ShareButton slug={hydrated ? focusCategorySlug(s) : null} label="Compartir" />
+      </div>
       <h1 className="mt-2 text-5xl font-extrabold">Mi progreso.</h1>
 
       <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass relative mt-6 overflow-hidden rounded-[2rem] p-6">
@@ -76,11 +81,12 @@ function ProgressPage() {
           </div>
         </div>
         <XpBar progress={info.progress} thick className="relative mt-5" />
-        <div className="relative mt-5 grid grid-cols-3 gap-3 text-center">
+        <div className="relative mt-5 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
           {[
             [String(streak).padStart(2, "0"), "Racha"],
             [String(s.bestStreak).padStart(2, "0"), "Mejor racha"],
             [`${tasksDone}/${totalTasks}`, "Micro tareas"],
+            [String(aiDone).padStart(2, "0"), "Personalizadas"],
           ].map(([v, l]) => (
             <div key={l} className="rounded-2xl bg-background/50 p-3">
               <p className="font-display text-2xl font-extrabold">{v}</p>

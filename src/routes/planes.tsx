@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { Check, Crown, Plus, ShoppingBag } from "lucide-react";
+import { Check, CreditCard, Crown, Plus, ShoppingBag, Sparkles } from "lucide-react";
 
 import { PlanBadge } from "@/components/app/PlanBadge";
-import { COMING_SOON, CONTACT, PLANS, type Plan } from "@/lib/game/data";
+import { COMING_SOON, CONTACT, PAYMENT_FACILITIES, PLANS, type Plan } from "@/lib/game/data";
 import { formatMXN } from "@/lib/game/engine";
 import { game, useGame } from "@/lib/game/store";
 import { setCartOpen } from "@/lib/game/ui";
@@ -30,7 +30,25 @@ function PlansPage() {
     <div className="mx-auto max-w-6xl px-4 pt-8">
       <p className="hud-label text-gold">Choose your experience</p>
       <h1 className="mt-2 text-5xl font-extrabold sm:text-6xl">Elige a qué concepto unirte.</h1>
-      <p className="mt-2 max-w-md text-muted-foreground">Cada registro te da tu llave de acceso a la comunidad y un impulso de XP para subir de nivel.</p>
+      <p className="mt-2 max-w-md text-muted-foreground">
+        Cada registro te da tu llave de acceso, un impulso de XP y desbloquea misiones personalizadas en cada categoría.
+      </p>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="glass mt-5 flex items-center gap-3 rounded-2xl p-3 ring-1 ring-gold/40 sm:w-fit sm:pr-6"
+      >
+        <span className="bg-gold-gradient grid size-10 shrink-0 place-items-center rounded-xl">
+          <CreditCard className="size-5 text-gold-foreground" />
+        </span>
+        <span>
+          <span className="block font-display font-bold">{PAYMENT_FACILITIES.title} en todos los planes</span>
+          <a href={`https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent("Hola, quiero conocer las facilidades de pago de los planes de registro.")}`} target="_blank" rel="noreferrer" className="text-xs text-primary underline-offset-4 hover:underline">
+            {PAYMENT_FACILITIES.detail}
+          </a>
+        </span>
+      </motion.div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PLANS.map((p, i) => (
@@ -111,7 +129,13 @@ function PlanCard({ plan, index, inCart }: { plan: Plan; index: number; inCart: 
             <Check className="size-4 shrink-0 text-primary" /> {perk}
           </li>
         ))}
+        <li className="flex items-center gap-2">
+          <Sparkles className="size-4 shrink-0 text-gold" /> Misiones personalizadas en las 26 categorías
+        </li>
       </ul>
+      <p className="relative mt-4 flex w-fit items-center gap-1.5 rounded-full border border-gold/40 px-3 py-1 text-xs font-semibold text-gold">
+        <CreditCard className="size-3.5" /> {PAYMENT_FACILITIES.title}
+      </p>
       <div className="relative mt-auto pt-6">
         {inCart ? (
           <button

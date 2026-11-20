@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { ShoppingBag, Sparkles, X } from "lucide-react";
+import { CreditCard, ShoppingBag, Sparkles, X } from "lucide-react";
 
 import { PlanBadge } from "@/components/app/PlanBadge";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { getPlan } from "@/lib/game/data";
+import { PAYMENT_FACILITIES, getPlan } from "@/lib/game/data";
 import { cartTotal, formatMXN } from "@/lib/game/engine";
 import { game, useGame } from "@/lib/game/store";
 import { setCartOpen, useCartOpen } from "@/lib/game/ui";
@@ -99,6 +99,9 @@ export function CartSheet() {
                 {formatMXN(totalMXN)}
               </motion.span>
             </div>
+            <p className="-mt-3 mb-4 flex items-center gap-1.5 text-xs font-semibold text-gold">
+              <CreditCard className="size-3.5" /> {PAYMENT_FACILITIES.title}
+            </p>
             <motion.button
               whileTap={{ scale: 0.96 }}
               onClick={() => {
