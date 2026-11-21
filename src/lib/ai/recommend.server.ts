@@ -11,7 +11,17 @@ const MODEL = "openai/gpt-6.1-sol";
 export type RecommendContext = {
   categoryName: string;
   categoryDescription: string;
-  level: string;
+  level: {
+    number: number;
+    name: string;
+    next: string | null;
+    xpToNext: number;
+    focus: string;
+    brief: string;
+    microMinutes: [number, number];
+    missionMinutes: [number, number];
+    steps: number;
+  };
   xp: number;
   streak: number;
   plans: string[];
@@ -50,21 +60,33 @@ const schema = jsonSchema<AiRecommendation>({
 });
 
 const INSTRUCTIONS = `Eres el coach creativo de "James Lipa | Global Community", una comunidad para crear proyectos reales en 26 categorías.
-Tu trabajo: recomendar la SIGUIENTE micro tarea y la SIGUIENTE misión que esta persona puede completar ahora en la categoría indicada.
+Tu trabajo: recomendar la SIGUIENTE micro tarea y la SIGUIENTE misión que esta persona puede completar ahora en la categoría indicada, diseñadas para su NIVEL actual.
+Cada nivel debe sentirse único y distinto al anterior:
+- Nivel 1 EXPLORER (Descubrir): explorar, referentes, primera idea. Fácil y cálido.
+- Nivel 2 CREATOR (Crear): producir la primera pieza o prototipo.
+- Nivel 3 BUILDER (Construir): estructura, proceso, oferta, presupuesto.
+- Nivel 4 LAUNCHER (Lanzar): salir al mundo, primeros clientes o público, feedback real.
+- Nivel 5 VISIONARY (Escalar): crecimiento, alianzas, métricas, marca.
+- Nivel 6 LEGEND (Trascender): liderazgo, mentoría, alto impacto, legado.
+La dificultad, la ambición y el vocabulario deben subir con el nivel. Nunca propongas algo de un nivel inferior al actual.
 Reglas:
 - Escribe en español de México, cercano, motivador y concreto. Tutea.
 - Todo debe ser específico de la categoría y construir sobre las respuestas previas de la persona (cítalas o amplíalas). Nada genérico.
-- microTask: algo que se completa en 5 a 15 minutos y se responde por escrito en pocas líneas. Título de máximo 6 palabras. prompt: una instrucción clara de máximo 220 caracteres.
-- mission: un paso más ambicioso de 20 a 45 minutos con un resultado tangible. Título de máximo 6 palabras. prompt de máximo 220 caracteres. steps: exactamente 3 pasos cortos (máximo 90 caracteres cada uno).
+- microTask: algo corto que se responde por escrito en pocas líneas, dentro del rango de minutos indicado para su nivel. Título de máximo 6 palabras. prompt: una instrucción clara de máximo 220 caracteres.
+- mission: un paso más ambicioso con un resultado tangible, dentro del rango de minutos de su nivel. Título de máximo 6 palabras. prompt de máximo 220 caracteres. steps: exactamente el número de pasos indicado para su nivel (máximo 90 caracteres cada uno).
 - minutes: número entero de minutos estimados.
-- reason: una sola frase (máximo 160 caracteres) que explique por qué esto es lo siguiente para la persona, mencionando su avance.
+- reason: una sola frase (máximo 160 caracteres) que explique por qué esto es lo siguiente para la persona, mencionando su nivel y su avance.
 - No repitas títulos ni ideas de la lista de recomendaciones previas.
 - No menciones XP, puntos, precios, pagos ni a la IA.`;
 
 function describe(ctx: RecommendContext): string {
   const lines = [
     `Categoría: ${ctx.categoryName} — ${ctx.categoryDescription}`,
-    `Nivel: ${ctx.level} (${ctx.xp} XP), racha actual: ${ctx.streak} días`,
+    `Nivel actual: ${String(ctx.level.number).padStart(2, "0")} ${ctx.level.name} — enfoque "${ctx.level.focus}" (${ctx.xp} XP)`,
+    `Qué significa este nivel: ${ctx.level.brief}`,
+    ctx.level.next ? `Le faltan ${ctx.level.xpToNext} XP para llegar a ${ctx.level.next}.` : "Ya está en el nivel máximo.",
+    `Micro tarea: ${ctx.level.microMinutes[0]} a ${ctx.level.microMinutes[1]} minutos. Misión: ${ctx.level.missionMinutes[0]} a ${ctx.level.missionMinutes[1]} minutos con exactamente ${ctx.level.steps} pasos.`,
+    `Racha actual: ${ctx.streak} días`,
     `Plan(es) de registro: ${ctx.plans.join(", ") || "ninguno"}`,
     ctx.registeredCategory ? `Categoría que eligió al registrarse: ${ctx.registeredCategory}` : "",
     ctx.goal ? `Lo que quiere construir: ${ctx.goal}` : "",

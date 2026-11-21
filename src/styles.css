@@ -45,6 +45,8 @@
   --color-gold-foreground: var(--gold-foreground);
   --color-mint: var(--mint);
   --color-teal: var(--teal);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-chart-1: var(--chart-1);
@@ -94,6 +96,8 @@
   --gold-foreground: oklch(0.2 0.03 70);
   --mint: oklch(0.86 0.165 158);
   --teal: oklch(0.78 0.12 192);
+  --whatsapp: oklch(0.77 0.2 150);
+  --whatsapp-foreground: oklch(0.99 0 0);
 
   --gradient-xp: linear-gradient(90deg, var(--teal), var(--mint));
   --gradient-gold: linear-gradient(135deg, oklch(0.93 0.07 88), oklch(0.8 0.11 72));

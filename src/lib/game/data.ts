@@ -138,6 +138,74 @@ export const LEVELS: Level[] = [
   { level: 6, name: "LEGEND", minXp: 9000 },
 ];
 
+/** How personalized missions feel at each level: focus, difficulty and time ranges. */
+export type LevelMissionStyle = {
+  level: number;
+  focus: string;
+  tagline: string;
+  brief: string;
+  microMinutes: [number, number];
+  missionMinutes: [number, number];
+  steps: number;
+};
+
+export const LEVEL_MISSIONS: LevelMissionStyle[] = [
+  {
+    level: 1,
+    focus: "Descubrir",
+    tagline: "Explora la categoría y encuentra tu idea",
+    brief: "Recién empieza. Misiones para explorar la categoría, encontrar referentes y aterrizar su primera idea. Lenguaje sencillo, sin tecnicismos, cero presión.",
+    microMinutes: [5, 10],
+    missionMinutes: [15, 25],
+    steps: 3,
+  },
+  {
+    level: 2,
+    focus: "Crear",
+    tagline: "Haz tu primera pieza o borrador",
+    brief: "Ya tiene una idea. Misiones para producir su primera pieza, borrador o prototipo y darle una identidad propia.",
+    microMinutes: [5, 12],
+    missionMinutes: [20, 35],
+    steps: 3,
+  },
+  {
+    level: 3,
+    focus: "Construir",
+    tagline: "Dale estructura a tu proyecto",
+    brief: "Ya creó algo. Misiones para convertirlo en un proyecto con estructura: proceso, oferta, calendario y presupuesto básico.",
+    microMinutes: [8, 15],
+    missionMinutes: [25, 45],
+    steps: 4,
+  },
+  {
+    level: 4,
+    focus: "Lanzar",
+    tagline: "Muéstralo al mundo y consigue tus primeros resultados",
+    brief: "Su proyecto tiene forma. Misiones para lanzarlo: primeras personas usuarias o clientes, retroalimentación real, contenido de lanzamiento y ventas iniciales.",
+    microMinutes: [10, 15],
+    missionMinutes: [30, 60],
+    steps: 4,
+  },
+  {
+    level: 5,
+    focus: "Escalar",
+    tagline: "Crece con alianzas, métricas y marca",
+    brief: "Ya lanzó. Misiones estratégicas para crecer: alianzas, métricas clave, posicionamiento de marca, nuevos mercados y sistemas que funcionen sin depender solo de la persona.",
+    microMinutes: [10, 20],
+    missionMinutes: [40, 75],
+    steps: 5,
+  },
+  {
+    level: 6,
+    focus: "Trascender",
+    tagline: "Lidera, inspira y deja huella",
+    brief: "Nivel máximo. Misiones de alto impacto: liderazgo, mentoría a la comunidad, colaboraciones de gran escala y construir un legado en la categoría.",
+    microMinutes: [10, 20],
+    missionMinutes: [45, 90],
+    steps: 5,
+  },
+];
+
 export type Achievement = { id: string; name: string; description: string; icon: string };
 
 export const ACHIEVEMENTS: Achievement[] = [
@@ -159,6 +227,8 @@ export const PAYMENT_FACILITIES = {
 
 export const CONTACT = {
   whatsapp: "5213312345233",
+  whatsappGreeting: "Hola, vengo de la app de James Lipa | Global Community y quiero más información.",
+  termsUrl: "https://jameslipa.com/terms.html",
   phone: "+523314020122",
   instagram: "jamesxlipa",
 };

@@ -2,12 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { getCategory } from "@/lib/game/data";
+import { getLevelInfo, levelMissionStyle } from "@/lib/game/engine";
 
 const short = (max: number) => z.string().trim().max(max);
 
 const inputSchema = z.object({
   slug: short(40),
-  level: short(30),
   xp: z.number().int().min(0).max(10_000_000),
   streak: z.number().int().min(0).max(10_000),
   plans: z.array(short(60)).max(10),
@@ -27,12 +27,25 @@ export const recommendMissions = createServerFn({ method: "POST" })
     if (!category) return { ok: false as const, error: "Categoría no encontrada" };
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) return { ok: false as const, error: "Las misiones personalizadas no están disponibles por ahora." };
+    // Level comes from XP through the game rules, so each level gets its own mission style.
+    const info = getLevelInfo(data.xp);
+    const style = levelMissionStyle(info.current.level);
     const { generateRecommendation } = await import("./recommend.server");
     return generateRecommendation(
       {
         categoryName: category.name,
         categoryDescription: category.description,
-        level: data.level,
+        level: {
+          number: info.current.level,
+          name: info.current.name,
+          next: info.next?.name ?? null,
+          xpToNext: info.next ? info.next.minXp - data.xp : 0,
+          focus: style.focus,
+          brief: style.brief,
+          microMinutes: style.microMinutes,
+          missionMinutes: style.missionMinutes,
+          steps: style.steps,
+        },
         xp: data.xp,
         streak: data.streak,
         plans: data.plans,

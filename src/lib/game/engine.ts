@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, CATEGORIES, LEVELS, findTask, getCategory, getPlan, type Achievement, type Level } from "./data";
+import { ACHIEVEMENTS, CATEGORIES, LEVELS, LEVEL_MISSIONS, findTask, getCategory, getPlan, type Achievement, type Level, type LevelMissionStyle } from "./data";
 
 export type Purchase = {
   id: string;
@@ -33,6 +33,8 @@ export type AiTask = {
   xp: number;
   reason: string;
   createdAt: string;
+  /** Player level when the task was recommended (missing on tasks saved before levels shaped missions). */
+  level?: number;
 };
 
 export type AiRecommendation = {
@@ -231,11 +233,24 @@ export function aiTasksFor(state: GameState, slug: string): { pending: AiTask[];
 const clean = (v: string, max: number) => v.replace(/\s+/g, " ").trim().slice(0, max);
 const clampMinutes = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number.isFinite(n) ? n : min)));
 
+/** Mission style (focus, time ranges, step count) for a level number; clamps to the known levels. */
+export function levelMissionStyle(level: number): LevelMissionStyle {
+  return LEVEL_MISSIONS.find((m) => m.level === level) ?? (level > 1 ? LEVEL_MISSIONS.at(-1)! : LEVEL_MISSIONS[0]!);
+}
+
+/** True when the player leveled up after these pending personalized tasks were created. */
+export function aiTasksOutdated(state: GameState, slug: string): boolean {
+  const level = getLevelInfo(state.xp).current.level;
+  return aiTasksFor(state, slug).pending.some((t) => (t.level ?? 1) < level);
+}
+
 /** Saves a fresh AI recommendation for a category, replacing that category's unfinished personalized tasks. */
 export function addAiRecommendation(state: GameState, slug: string, rec: AiRecommendation, now: Date): GameState {
   if (!hasRegistration(state)) throw new GameError("Completa tu registro para desbloquear misiones personalizadas");
   if (!getCategory(slug)) throw new GameError("Categoría no encontrada");
   if (!rec.microTask.title.trim() || !rec.mission.title.trim()) throw new GameError("La recomendación llegó incompleta, intenta de nuevo");
+  const level = getLevelInfo(state.xp).current.level;
+  const style = levelMissionStyle(level);
   const stamp = now.getTime().toString(36);
   const reason = clean(rec.reason, 240);
   const createdAt = now.toISOString();
@@ -246,10 +261,11 @@ export function addAiRecommendation(state: GameState, slug: string, rec: AiRecom
     title: clean(rec.microTask.title, 60),
     prompt: clean(rec.microTask.prompt, 300),
     steps: [],
-    minutes: clampMinutes(rec.microTask.minutes, 5, 20),
+    minutes: clampMinutes(rec.microTask.minutes, ...style.microMinutes),
     xp: AI_MICRO_XP,
     reason,
     createdAt,
+    level,
   };
   const mission: AiTask = {
     id: `${slug}:ai:${stamp}:mision`,
@@ -257,11 +273,12 @@ export function addAiRecommendation(state: GameState, slug: string, rec: AiRecom
     kind: "mision",
     title: clean(rec.mission.title, 60),
     prompt: clean(rec.mission.prompt, 300),
-    steps: rec.mission.steps.map((x) => clean(x, 140)).filter(Boolean).slice(0, 4),
-    minutes: clampMinutes(rec.mission.minutes, 15, 60),
+    steps: rec.mission.steps.map((x) => clean(x, 140)).filter(Boolean).slice(0, style.steps),
+    minutes: clampMinutes(rec.mission.minutes, ...style.missionMinutes),
     xp: AI_MISSION_XP,
     reason,
     createdAt,
+    level,
   };
   const kept = (state.aiTasks ?? []).filter((t) => t.slug !== slug || state.completed[t.id]);
   return { ...state, aiTasks: [...kept, micro, mission] };

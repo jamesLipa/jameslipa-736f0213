@@ -13,9 +13,11 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CartSheet } from "@/components/app/CartSheet";
+import { Footer } from "@/components/app/Footer";
 import { FxLayer } from "@/components/app/FxLayer";
 import { BottomNav, Header } from "@/components/app/Header";
 import { IntroGate } from "@/components/app/IntroGate";
+import { WhatsAppButton } from "@/components/app/WhatsAppButton";
 import { Toaster } from "@/components/ui/sonner";
 import { hydrateGame } from "@/lib/game/store";
 
@@ -122,10 +124,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Header />
-      <main className="pb-28 md:pb-12">
+      <main>
         <Outlet />
       </main>
+      <Footer />
       <BottomNav />
+      <WhatsAppButton />
       <CartSheet />
       <FxLayer />
       <IntroGate />

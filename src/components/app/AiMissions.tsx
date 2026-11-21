@@ -1,16 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Clock, CreditCard, Lock, RefreshCw, Sparkles, Wand2 } from "lucide-react";
+import { ArrowUpCircle, Check, Clock, CreditCard, Lock, RefreshCw, Sparkles, Wand2 } from "lucide-react";
 import { useState } from "react";
 
 import { recommendMissions } from "@/lib/ai/recommend.functions";
 import { PAYMENT_FACILITIES, getCategory, getPlan } from "@/lib/game/data";
-import { AI_MICRO_XP, AI_MISSION_XP, aiTasksFor, dayKey, displayStreak, getLevelInfo, hasRegistration, type AiTask } from "@/lib/game/engine";
+import { AI_MICRO_XP, AI_MISSION_XP, aiTasksFor, aiTasksOutdated, dayKey, displayStreak, getLevelInfo, hasRegistration, levelMissionStyle, type AiTask } from "@/lib/game/engine";
 import { game, useGame, useGameHydrated } from "@/lib/game/store";
 import { cn } from "@/lib/utils";
 
-const THINKING = ["Leyendo tu avance…", "Conectando tus respuestas…", "Diseñando tu siguiente paso…"];
+const thinking = (levelName: string) => ["Leyendo tu avance…", `Ajustando a tu nivel ${levelName}…`, "Diseñando tu siguiente paso…"];
 
 export function AiMissions({ slug, onOpen }: { slug: string; onOpen: (task: AiTask) => void }) {
   const s = useGame();
@@ -21,13 +21,17 @@ export function AiMissions({ slug, onOpen }: { slug: string; onOpen: (task: AiTa
   const category = getCategory(slug)!;
   const { pending, done } = aiTasksFor(s, slug);
   const unlocked = hydrated && hasRegistration(s);
+  const level = getLevelInfo(s.xp).current;
+  const style = levelMissionStyle(level.level);
+  const outdated = unlocked && aiTasksOutdated(s, slug);
+  const lvl = (n: number) => String(n).padStart(2, "0");
 
   const generate = async () => {
     if (loading) return;
     game.tap();
     setLoading(true);
     setPhase(0);
-    const timer = setInterval(() => setPhase((p) => Math.min(p + 1, THINKING.length - 1)), 1600);
+    const timer = setInterval(() => setPhase((p) => Math.min(p + 1, 2)), 1600);
     try {
       const last = s.purchases.at(-1);
       const history = [...category.tasks, ...done]
@@ -37,7 +41,6 @@ export function AiMissions({ slug, onOpen }: { slug: string; onOpen: (task: AiTa
       const res = await recommend({
         data: {
           slug,
-          level: getLevelInfo(s.xp).current.name,
           xp: s.xp,
           streak: displayStreak(s, dayKey(new Date())),
           plans: [...new Set(s.purchases.flatMap((p) => p.items.map((id) => getPlan(id)?.name ?? id)))].slice(0, 10),
@@ -92,6 +95,27 @@ export function AiMissions({ slug, onOpen }: { slug: string; onOpen: (task: AiTa
         </div>
       ) : (
         <div className="mt-4 flex flex-col gap-3">
+          <motion.div
+            key={level.level}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-3 rounded-2xl border border-gold/30 bg-surface-2/60 p-3"
+          >
+            <span className="bg-xp grid size-11 shrink-0 place-items-center rounded-xl font-mono text-sm font-extrabold text-primary-foreground">{lvl(level.level)}</span>
+            <span className="min-w-0">
+              <span className="hud-label block text-gold">
+                Nivel {level.name} · {style.focus}
+              </span>
+              <span className="block text-sm text-muted-foreground">{style.tagline}. Tus misiones cambian cada vez que subes de nivel.</span>
+            </span>
+          </motion.div>
+
+          {outdated && !loading && (
+            <motion.p initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="flex items-center gap-2 rounded-2xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">
+              <ArrowUpCircle className="size-4 shrink-0" /> ¡Subiste a {level.name}! Pide misiones de tu nuevo nivel.
+            </motion.p>
+          )}
+
           <AnimatePresence mode="popLayout">
             {loading ? (
               <motion.div
@@ -106,7 +130,7 @@ export function AiMissions({ slug, onOpen }: { slug: string; onOpen: (task: AiTa
                 </motion.span>
                 <AnimatePresence mode="wait">
                   <motion.p key={phase} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="font-display text-lg font-bold">
-                    {THINKING[phase]}
+                    {thinking(level.name)[phase]}
                   </motion.p>
                 </AnimatePresence>
               </motion.div>
@@ -129,7 +153,10 @@ export function AiMissions({ slug, onOpen }: { slug: string; onOpen: (task: AiTa
                     <Sparkles className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="hud-label block text-muted-foreground">{t.kind === "mision" ? "Misión personalizada" : "Micro tarea extra"}</span>
+                    <span className="hud-label block text-muted-foreground">
+                      {t.kind === "mision" ? "Misión personalizada" : "Micro tarea extra"}
+                      {t.level ? ` · Nivel ${lvl(t.level)}` : ""}
+                    </span>
                     <span className="mt-0.5 block font-display text-lg font-bold leading-tight">{t.title}</span>
                     <span className="mt-1 block text-sm text-muted-foreground">{t.prompt}</span>
                     <span className="mt-2 flex items-center gap-3 font-mono text-xs">
@@ -152,11 +179,11 @@ export function AiMissions({ slug, onOpen }: { slug: string; onOpen: (task: AiTa
               onClick={generate}
               className={cn(
                 "shimmer-sweep flex w-full items-center justify-center gap-2 rounded-full py-4 font-mono text-xs font-extrabold tracking-widest",
-                pending.length ? "border border-gold/50 text-gold" : "bg-gold-gradient text-gold-foreground shadow-gold",
+                pending.length && !outdated ? "border border-gold/50 text-gold" : "bg-gold-gradient text-gold-foreground shadow-gold",
               )}
             >
-              {pending.length ? <RefreshCw className="size-4" /> : <Wand2 className="size-4" />}
-              {pending.length ? "RECOMENDAR OTRAS" : done.length ? "MI SIGUIENTE MISIÓN" : "CREAR MIS MISIONES"}
+              {pending.length && !outdated ? <RefreshCw className="size-4" /> : <Wand2 className="size-4" />}
+              {outdated ? `MISIONES NIVEL ${level.name}` : pending.length ? "RECOMENDAR OTRAS" : done.length ? "MI SIGUIENTE MISIÓN" : "CREAR MIS MISIONES"}
             </motion.button>
           )}
 
@@ -171,6 +198,7 @@ export function AiMissions({ slug, onOpen }: { slug: string; onOpen: (task: AiTa
                         <Check className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1 truncate font-semibold">{t.title}</span>
+                      {t.level && <span className="hud-label text-muted-foreground">N{lvl(t.level)}</span>}
                       <span className="font-mono text-xs text-gold">✓ +{t.xp} XP</span>
                     </button>
                   </li>

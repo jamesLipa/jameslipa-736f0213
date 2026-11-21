@@ -5,6 +5,8 @@ import {
   AI_MICRO_XP,
   INITIAL_STATE,
   addAiRecommendation,
+  aiTasksOutdated,
+  levelMissionStyle,
   addToCart,
   aiTasksFor,
   completeAiTask,
@@ -144,5 +146,41 @@ describe("misiones personalizadas", () => {
     expect(aiTasksFor(refreshed, "musica").done).toHaveLength(1);
     expect(aiTasksFor(refreshed, "musica").pending).toHaveLength(2);
     expect(aiTasksFor(refreshed, "arte").pending).toHaveLength(2);
+  });
+});
+
+describe("misiones según el nivel", () => {
+  const rec = {
+    reason: "Siguiente paso",
+    microTask: { title: "Micro", prompt: "Haz algo", minutes: 1 },
+    mission: { title: "Misión", prompt: "Haz algo grande", steps: ["1", "2", "3", "4", "5", "6"], minutes: 500 },
+  };
+  const registeredWithXp = (xp: number) => {
+    const s = checkout(addToCart(INITIAL_STATE, "probadita").state, customer, day(5)).state;
+    return { ...s, xp };
+  };
+
+  it("cada nivel tiene su propio enfoque", () => {
+    const focuses = [1, 2, 3, 4, 5, 6].map((l) => levelMissionStyle(l).focus);
+    expect(new Set(focuses).size).toBe(6);
+  });
+
+  it("las misiones guardan el nivel y respetan el tiempo y pasos de ese nivel", () => {
+    const explorer = aiTasksFor(addAiRecommendation(registeredWithXp(0), "musica", rec, day(6)), "musica").pending;
+    expect(explorer.map((t) => t.level)).toEqual([1, 1]);
+    expect(explorer[0]!.minutes).toBe(5);
+    expect(explorer[1]!.minutes).toBe(25);
+    expect(explorer[1]!.steps).toHaveLength(3);
+
+    const legend = aiTasksFor(addAiRecommendation(registeredWithXp(9000), "musica", rec, day(6)), "musica").pending;
+    expect(legend.map((t) => t.level)).toEqual([6, 6]);
+    expect(legend[1]!.minutes).toBe(90);
+    expect(legend[1]!.steps).toHaveLength(5);
+  });
+
+  it("al subir de nivel, las misiones pendientes se marcan para renovarse", () => {
+    const s = addAiRecommendation(registeredWithXp(0), "musica", rec, day(6));
+    expect(aiTasksOutdated(s, "musica")).toBe(false);
+    expect(aiTasksOutdated({ ...s, xp: 680 }, "musica")).toBe(true);
   });
 });
