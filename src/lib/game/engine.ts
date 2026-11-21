@@ -348,3 +348,42 @@ export function joinWaitlist(state: GameState, id: string, now: Date): Outcome {
 export function formatMXN(n: number): string {
   return `$${n.toLocaleString("es-MX")} MXN`;
 }
+
+/** True when a state holds anything worth keeping (XP, tasks, purchases, missions or a cart). */
+export function hasProgress(state: GameState): boolean {
+  return state.xp > 0 || Object.keys(state.completed).length > 0 || state.purchases.length > 0 || (state.aiTasks ?? []).length > 0 || state.cart.length > 0;
+}
+
+const union = <T,>(a: T[], b: T[]) => [...new Set([...a, ...b])];
+const byId = <T extends { id: string }>(a: T[], b: T[]) => {
+  const map = new Map<string, T>();
+  [...a, ...b].forEach((x) => map.set(x.id, map.get(x.id) ?? x));
+  return [...map.values()];
+};
+const laterDay = (a: string | null, b: string | null) => (!a ? b : !b ? a : a > b ? a : b);
+
+/**
+ * Joins progress saved in an account with progress made on this device before signing in.
+ * Nothing is lost: tasks, answers, purchases, missions and achievements are combined,
+ * and XP/streaks keep the higher value so nothing is counted twice. Sound stays a device setting.
+ */
+export function mergeProgress(device: GameState, account: GameState): GameState {
+  const lastActiveDay = laterDay(device.lastActiveDay, account.lastActiveDay);
+  const streakFrom = lastActiveDay === account.lastActiveDay ? account : device;
+  return {
+    version: 1,
+    xp: Math.max(device.xp, account.xp),
+    completed: { ...device.completed, ...account.completed },
+    answers: { ...device.answers, ...account.answers },
+    streak: lastActiveDay === device.lastActiveDay && lastActiveDay === account.lastActiveDay ? Math.max(device.streak, account.streak) : streakFrom.streak,
+    bestStreak: Math.max(device.bestStreak, account.bestStreak),
+    lastActiveDay,
+    cart: union(account.cart, device.cart),
+    purchases: byId(account.purchases, device.purchases).sort((x, y) => x.date.localeCompare(y.date)),
+    achievements: union(account.achievements, device.achievements),
+    waitlist: union(account.waitlist, device.waitlist),
+    aiTasks: byId(account.aiTasks ?? [], device.aiTasks ?? []),
+    soundOn: device.soundOn,
+    introSeen: device.introSeen || account.introSeen,
+  };
+}

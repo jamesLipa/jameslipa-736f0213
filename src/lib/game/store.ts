@@ -47,6 +47,30 @@ export function hydrateGame() {
   emit();
 }
 
+/** Current progress snapshot (for account sync). */
+export function getGameState(): GameState {
+  return state;
+}
+
+export function isGameHydrated(): boolean {
+  return hydrated;
+}
+
+/** Listens to every progress change (used to save progress to the account). */
+export function onGameChange(cb: (s: GameState) => void): () => void {
+  const listener = () => cb(state);
+  subs.add(listener);
+  return () => {
+    subs.delete(listener);
+  };
+}
+
+/** Replaces progress with the account's copy (after sign-in) without effects. */
+export function replaceGameState(next: GameState) {
+  setState({ ...INITIAL_STATE, ...next });
+  setSoundEnabled(state.soundOn);
+}
+
 export function useGame(): GameState {
   return useSyncExternalStore(
     subscribe,
@@ -225,6 +249,19 @@ export const game = {
 
   tap() {
     play("tap");
+  },
+
+  accountLinked(message: string) {
+    play("unlock");
+    vibrate([20, 40, 20]);
+    void confettiBurst("small");
+    toast.success(message);
+  },
+
+  /** Clears this device's copy after signing out, so the next person starts clean. */
+  signedOut() {
+    setState({ ...INITIAL_STATE, soundOn: state.soundOn, introSeen: true });
+    play("remove");
   },
 
   checkoutWhoosh() {
