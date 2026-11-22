@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { motion, useAnimationControls } from "motion/react";
-import { Flame, ShoppingBag, Volume2, VolumeX } from "lucide-react";
+import { Flame, ShoppingBag, UserRound, Volume2, VolumeX } from "lucide-react";
 import { useEffect } from "react";
 
 import { XpBar } from "@/components/app/XpBar";
+import { AccountAvatar } from "@/components/app/AccountAvatar";
+import { accountName, useAccount } from "@/lib/account/sync";
 import { dayKey, displayStreak, getLevelInfo } from "@/lib/game/engine";
 import { onFx } from "@/lib/game/fx";
 import { game, useGame, useGameHydrated } from "@/lib/game/store";
@@ -22,6 +24,7 @@ export function Header() {
   const info = getLevelInfo(s.xp);
   const streak = hydrated ? displayStreak(s, dayKey(new Date())) : 0;
   const controls = useAnimationControls();
+  const { session, profile } = useAccount();
 
   useEffect(
     () =>
@@ -84,6 +87,15 @@ export function Header() {
           >
             {s.soundOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
           </button>
+
+          <Link
+            to="/cuenta"
+            onClick={() => game.tap()}
+            aria-label={session ? `Tu cuenta: ${accountName(session, profile)}` : "Entrar o crear cuenta"}
+            className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            {session ? <AccountAvatar className="size-9 rounded-full text-sm" /> : <UserRound className="size-[18px]" />}
+          </Link>
 
           <motion.button
             animate={controls}

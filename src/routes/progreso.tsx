@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { Flame, Lock, RotateCcw } from "lucide-react";
+import { Cloud, Flame, Lock, RotateCcw } from "lucide-react";
 
 import { ShareButton, focusCategorySlug } from "@/components/app/ShareProgress";
 import { XpBar } from "@/components/app/XpBar";
+import { accountName, useAccount } from "@/lib/account/sync";
 import { ACHIEVEMENTS, CATEGORIES, LEVELS, getPlan } from "@/lib/game/data";
 import { dayKey, displayStreak, formatMXN, getLevelInfo } from "@/lib/game/engine";
 import { game, useGame, useGameHydrated } from "@/lib/game/store";
@@ -40,6 +41,7 @@ function ProgressPage() {
   const tasksDone = CATEGORIES.flatMap((c) => c.tasks).filter((t) => s.completed[t.id]).length;
   const aiDone = s.aiTasks.filter((t) => s.completed[t.id]).length;
   const totalTasks = CATEGORIES.length * 4;
+  const { session, ready, profile } = useAccount();
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-8">
@@ -48,6 +50,24 @@ function ProgressPage() {
         <ShareButton slug={hydrated ? focusCategorySlug(s) : null} label="Compartir" />
       </div>
       <h1 className="mt-2 text-5xl font-extrabold">Mi progreso.</h1>
+
+      {ready && (
+        <Link
+          to="/cuenta"
+          onClick={() => game.tap()}
+          className={cn("mt-4 flex items-center gap-3 rounded-2xl px-4 py-3 text-sm", session ? "bg-primary/10 text-primary" : "border border-gold/40 bg-surface-2/60")}
+        >
+          <Cloud className={cn("size-5 shrink-0", session ? "text-primary" : "text-gold")} />
+          {session ? (
+            <span className="font-semibold">Guardado en la cuenta de {accountName(session, profile)}</span>
+          ) : (
+            <span>
+              <span className="block font-semibold text-foreground">Tu progreso solo vive en este equipo</span>
+              <span className="text-muted-foreground">Crea tu cuenta con correo, Google o Apple para no perderlo →</span>
+            </span>
+          )}
+        </Link>
+      )}
 
       <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass relative mt-6 overflow-hidden rounded-[2rem] p-6">
         <div className="grid-bg absolute inset-0 opacity-40" />

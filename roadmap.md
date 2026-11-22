@@ -5,4 +5,6 @@
 - [x] Floating WhatsApp button + footer (rights reserved 2026, Términos y condiciones from Community)
 - [x] AI missions shaped by player level (focus, difficulty, time, steps per level)
 - [ ] Missing 5 plans (waiting on user: names + prices)
-- [ ] Accounts so progress follows the user across devices (waiting on user decision)
+- [ ] Accounts (email, Google, Apple) saving progress, levels and missions across devices
+- [ ] Editable profile in the account: name, artist name, photo, Instagram
+- [x] WhatsApp is only for catalog orders, not for sign-in

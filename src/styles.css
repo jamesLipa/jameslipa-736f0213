@@ -47,6 +47,11 @@
   --color-teal: var(--teal);
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-foreground: var(--whatsapp-foreground);
+  --color-google: var(--google);
+  --color-google-foreground: var(--google-foreground);
+  --color-google-border: var(--google-border);
+  --color-apple: var(--apple);
+  --color-apple-foreground: var(--apple-foreground);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-chart-1: var(--chart-1);
@@ -98,6 +103,12 @@
   --teal: oklch(0.78 0.12 192);
   --whatsapp: oklch(0.77 0.2 150);
   --whatsapp-foreground: oklch(0.99 0 0);
+  /* Provider button themes required by Google / Apple brand guidelines */
+  --google: #131314;
+  --google-foreground: #e3e3e3;
+  --google-border: #8e918f;
+  --apple: #ffffff;
+  --apple-foreground: #000000;
 
   --gradient-xp: linear-gradient(90deg, var(--teal), var(--mint));
   --gradient-gold: linear-gradient(135deg, oklch(0.93 0.07 88), oklch(0.8 0.11 72));

@@ -8,6 +8,13 @@
       "when": 1795242187967,
       "tag": "0000_create_player_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795307505492,
+      "tag": "0001_create_profiles_and_avatars",
+      "breakpoints": true
     }
   ]
 }

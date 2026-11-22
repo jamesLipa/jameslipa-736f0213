@@ -19,6 +19,7 @@ import { BottomNav, Header } from "@/components/app/Header";
 import { IntroGate } from "@/components/app/IntroGate";
 import { WhatsAppButton } from "@/components/app/WhatsAppButton";
 import { Toaster } from "@/components/ui/sonner";
+import { startAccountSync } from "@/lib/account/sync";
 import { hydrateGame } from "@/lib/game/store";
 
 function NotFoundComponent() {
@@ -119,6 +120,7 @@ function RootComponent() {
 
   useEffect(() => {
     hydrateGame();
+    startAccountSync();
   }, []);
 
   return (

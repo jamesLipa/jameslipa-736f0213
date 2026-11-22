@@ -32,6 +32,36 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          artist_name: string | null
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          instagram: string | null
+          updated_at: string
+        }
+        Insert: {
+          artist_name?: string | null
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id: string
+          instagram?: string | null
+          updated_at?: string
+        }
+        Update: {
+          artist_name?: string | null
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          instagram?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

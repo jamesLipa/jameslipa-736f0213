@@ -5,6 +5,8 @@ import {
   AI_MICRO_XP,
   INITIAL_STATE,
   addAiRecommendation,
+  mergeProgress,
+  hasProgress,
   aiTasksOutdated,
   levelMissionStyle,
   addToCart,
@@ -182,5 +184,30 @@ describe("misiones según el nivel", () => {
     const s = addAiRecommendation(registeredWithXp(0), "musica", rec, day(6));
     expect(aiTasksOutdated(s, "musica")).toBe(false);
     expect(aiTasksOutdated({ ...s, xp: 680 }, "musica")).toBe(true);
+  });
+});
+
+describe("cuenta: unir progreso del equipo con la cuenta", () => {
+  const withTask = (id: string, xp: number, day: string) => ({ ...INITIAL_STATE, xp, completed: { [id]: day }, answers: { [id]: "resp" }, lastActiveDay: day, streak: 1, bestStreak: 1 });
+
+  it("no se pierde ninguna tarea, respuesta ni registro de ninguno de los dos lados", () => {
+    const device = { ...withTask("musica:1", 40, "2026-11-20"), purchases: [] };
+    const account = checkout(addToCart(withTask("arte:1", 300, "2026-11-19"), "probadita").state, customer, day(5)).state;
+    const merged = mergeProgress(device, account);
+    expect(Object.keys(merged.completed).sort()).toEqual(["arte:1", "musica:1"]);
+    expect(merged.answers["musica:1"]).toBe("resp");
+    expect(merged.purchases).toHaveLength(1);
+  });
+
+  it("el XP toma el valor más alto, sin sumarse dos veces", () => {
+    const merged = mergeProgress(withTask("a", 40, "2026-11-20"), withTask("a", 900, "2026-11-20"));
+    expect(merged.xp).toBe(900);
+  });
+
+  it("el sonido es preferencia del equipo y una cuenta vacía no tiene progreso", () => {
+    const merged = mergeProgress({ ...INITIAL_STATE, soundOn: false }, { ...INITIAL_STATE, soundOn: true });
+    expect(merged.soundOn).toBe(false);
+    expect(hasProgress(INITIAL_STATE)).toBe(false);
+    expect(hasProgress(withTask("a", 10, "2026-11-20"))).toBe(true);
   });
 });

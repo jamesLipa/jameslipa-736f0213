@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as PlanesRouteImport } from './routes/planes'
 import { Route as ProgresoRouteImport } from './routes/progreso'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as CategoriasIndexRouteImport } from './routes/categorias.index'
 import { Route as CategoriasSlugRouteImport } from './routes/categorias.$slug'
 
@@ -26,6 +28,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CuentaRoute = CuentaRouteImport.update({
+  id: '/cuenta',
+  path: '/cuenta',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlanesRoute = PlanesRouteImport.update({
   id: '/planes',
   path: '/planes',
@@ -34,6 +41,11 @@ const PlanesRoute = PlanesRouteImport.update({
 const ProgresoRoute = ProgresoRouteImport.update({
   id: '/progreso',
   path: '/progreso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CategoriasIndexRoute = CategoriasIndexRouteImport.update({
@@ -50,16 +62,20 @@ const CategoriasSlugRoute = CategoriasSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
+  '/cuenta': typeof CuentaRoute
   '/planes': typeof PlanesRoute
   '/progreso': typeof ProgresoRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/categorias/$slug': typeof CategoriasSlugRoute
   '/categorias/': typeof CategoriasIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
+  '/cuenta': typeof CuentaRoute
   '/planes': typeof PlanesRoute
   '/progreso': typeof ProgresoRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/categorias/$slug': typeof CategoriasSlugRoute
   '/categorias': typeof CategoriasIndexRoute
 }
@@ -67,8 +83,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/checkout': typeof CheckoutRoute
+  '/cuenta': typeof CuentaRoute
   '/planes': typeof PlanesRoute
   '/progreso': typeof ProgresoRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/categorias/$slug': typeof CategoriasSlugRoute
   '/categorias/': typeof CategoriasIndexRoute
 }
@@ -77,24 +95,30 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/checkout'
+    | '/cuenta'
     | '/planes'
     | '/progreso'
+    | '/reset-password'
     | '/categorias/$slug'
     | '/categorias/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/checkout'
+    | '/cuenta'
     | '/planes'
     | '/progreso'
+    | '/reset-password'
     | '/categorias/$slug'
     | '/categorias'
   id:
     | '__root__'
     | '/'
     | '/checkout'
+    | '/cuenta'
     | '/planes'
     | '/progreso'
+    | '/reset-password'
     | '/categorias/$slug'
     | '/categorias/'
   fileRoutesById: FileRoutesById
@@ -102,8 +126,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CheckoutRoute: typeof CheckoutRoute
+  CuentaRoute: typeof CuentaRoute
   PlanesRoute: typeof PlanesRoute
   ProgresoRoute: typeof ProgresoRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   CategoriasSlugRoute: typeof CategoriasSlugRoute
   CategoriasIndexRoute: typeof CategoriasIndexRoute
 }
@@ -124,6 +150,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cuenta': {
+      id: '/cuenta'
+      path: '/cuenta'
+      fullPath: '/cuenta'
+      preLoaderRoute: typeof CuentaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/planes': {
       id: '/planes'
       path: '/planes'
@@ -136,6 +169,13 @@ declare module '@tanstack/react-router' {
       path: '/progreso'
       fullPath: '/progreso'
       preLoaderRoute: typeof ProgresoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/categorias/': {
@@ -158,8 +198,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CheckoutRoute: CheckoutRoute,
+  CuentaRoute: CuentaRoute,
   PlanesRoute: PlanesRoute,
   ProgresoRoute: ProgresoRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   CategoriasSlugRoute: CategoriasSlugRoute,
   CategoriasIndexRoute: CategoriasIndexRoute,
 }

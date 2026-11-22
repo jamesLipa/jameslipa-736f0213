@@ -11,9 +11,10 @@ const OWNER_KEY = "jl-global-community-owner";
 const SAVE_DELAY_MS = 800;
 
 export type SyncStatus = "off" | "loading" | "saving" | "saved" | "error";
-type AccountState = { session: Session | null; ready: boolean; status: SyncStatus };
+export type Profile = { display_name: string | null; artist_name: string | null; instagram: string | null; avatar_url: string | null };
+type AccountState = { session: Session | null; ready: boolean; status: SyncStatus; profile: Profile | null; avatarSrc: string | null };
 
-let account: AccountState = { session: null, ready: false, status: "off" };
+let account: AccountState = { session: null, ready: false, status: "off", profile: null, avatarSrc: null };
 const subs = new Set<() => void>();
 let started = false;
 let loadedFor: string | null = null;
@@ -49,10 +50,59 @@ async function save(userId: string, state: GameState) {
   set({ status: error ? "error" : "saved" });
 }
 
+/** Photo URL to show: external photos (Google/Apple) as-is, uploaded photos through a temporary private link. */
+async function avatarSrcFor(path: string | null): Promise<string | null> {
+  if (!path) return null;
+  if (/^https?:\/\//.test(path)) return path;
+  const { data } = await supabase.storage.from("avatars").createSignedUrl(path, 60 * 60 * 6);
+  return data?.signedUrl ?? null;
+}
+
+async function loadProfile(session: Session) {
+  const meta = session.user.user_metadata as { full_name?: string; name?: string; avatar_url?: string; picture?: string };
+  let { data } = await supabase.from("profiles").select("display_name, artist_name, instagram, avatar_url").eq("id", session.user.id).maybeSingle();
+  if (!data) {
+    const fresh = { id: session.user.id, display_name: meta.full_name ?? meta.name ?? null, avatar_url: meta.avatar_url ?? meta.picture ?? null };
+    const res = await supabase.from("profiles").upsert(fresh).select("display_name, artist_name, instagram, avatar_url").maybeSingle();
+    data = res.data;
+  }
+  const profile = data ?? { display_name: null, artist_name: null, instagram: null, avatar_url: null };
+  set({ profile, avatarSrc: await avatarSrcFor(profile.avatar_url) });
+}
+
+/** Saves name, artist name and Instagram. */
+export async function saveProfile(patch: Pick<Profile, "display_name" | "artist_name" | "instagram">): Promise<boolean> {
+  const userId = account.session?.user.id;
+  if (!userId) return false;
+  const { data, error } = await supabase.from("profiles").update(patch).eq("id", userId).select("display_name, artist_name, instagram, avatar_url").maybeSingle();
+  if (error || !data) return false;
+  set({ profile: data });
+  return true;
+}
+
+/** Uploads a new profile photo to the person's private folder and replaces the old one. */
+export async function uploadAvatar(file: File): Promise<string | null> {
+  const userId = account.session?.user.id;
+  if (!userId) return "Entra a tu cuenta primero";
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return "Usa una foto JPG, PNG o WEBP";
+  if (file.size > 2 * 1024 * 1024) return "La foto debe pesar menos de 2 MB";
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `${userId}/avatar-${Date.now()}.${ext}`;
+  const up = await supabase.storage.from("avatars").upload(path, file, { contentType: file.type, upsert: true });
+  if (up.error) return "No pudimos subir tu foto. Intenta de nuevo.";
+  const old = account.profile?.avatar_url;
+  const { data, error } = await supabase.from("profiles").update({ avatar_url: path }).eq("id", userId).select("display_name, artist_name, instagram, avatar_url").maybeSingle();
+  if (error || !data) return "No pudimos guardar tu foto. Intenta de nuevo.";
+  if (old && !/^https?:\/\//.test(old)) void supabase.storage.from("avatars").remove([old]);
+  set({ profile: data, avatarSrc: await avatarSrcFor(path) });
+  return null;
+}
+
 async function loadAccount(session: Session) {
   const userId = session.user.id;
   if (loadedFor === userId) return;
   loadedFor = userId;
+  void loadProfile(session);
   set({ status: "loading" });
   const { data, error } = await supabase.from("player_progress").select("state").eq("user_id", userId).maybeSingle();
   if (error) {
@@ -96,6 +146,7 @@ export function startAccountSync() {
     }
     if (event === "SIGNED_OUT") {
       if (saveTimer) clearTimeout(saveTimer);
+      set({ profile: null, avatarSrc: null });
       loadedFor = null;
       writeOwner("");
       game.signedOut();
@@ -120,14 +171,14 @@ function subscribe(cb: () => void) {
   };
 }
 
-const SERVER: AccountState = { session: null, ready: false, status: "off" };
+const SERVER: AccountState = { session: null, ready: false, status: "off", profile: null, avatarSrc: null };
 
 export function useAccount(): AccountState {
   return useSyncExternalStore(subscribe, () => account, () => SERVER);
 }
 
-/** Friendly name for the signed-in person. */
-export function accountName(session: Session | null): string {
+/** Friendly name for the signed-in person: artist name, then name, then email. */
+export function accountName(session: Session | null, profile?: Profile | null): string {
   const meta = session?.user.user_metadata as { full_name?: string; name?: string } | undefined;
-  return meta?.full_name || meta?.name || session?.user.email?.split("@")[0] || session?.user.phone || "Tu cuenta";
+  return profile?.artist_name || profile?.display_name || meta?.full_name || meta?.name || session?.user.email?.split("@")[0] || "Tu cuenta";
 }
