@@ -32,6 +32,6 @@ use the editor.
 ## Project rules
 - Game rules (XP, levels, streaks, cart, checkout) live as pure functions in `src/lib/game/engine.ts` with tests in `engine.test.ts`; UI calls them only through `src/lib/game/store.ts`, which adds sound/animation side effects. Why: keeps rules testable and effects in one place.
 - Catalog content (categories, micro tasks, plans, levels, achievements, contact) lives in `src/lib/game/data.ts`. Why: single source for copy and prices.
-- Player progress is stored in browser localStorage until accounts are added. Why: first version has no backend.
+- Player progress lives in localStorage as a device cache and, when signed in, is saved as one JSON row per user in `player_progress` via `src/lib/account/sync.ts` (debounced upsert; guest progress is joined with `mergeProgress` in `engine.ts` on first sign-in; another account's device copy is never merged). Profiles (`profiles` table, private `avatars` bucket with signed URLs) load through the same module. Why: progress follows the user across devices without rewriting the game rules.
 - UI sounds are synthesized with Web Audio in `src/lib/game/sound.ts` (no audio files). Why: zero assets, instant playback.
 - AI recommendations go through `src/lib/ai/recommend.functions.ts` (validated server function) → `recommend.server.ts` (Lovable AI Gateway, Responses API, structured output). The model only writes task text; XP values and unlock rules stay in `engine.ts`. Why: players can't get XP from model output, and prompts/keys stay server-side.

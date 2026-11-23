@@ -107,7 +107,7 @@ function SignedIn() {
             ].map(([label, value]) => (
               <div key={label} className="rounded-2xl bg-surface-2/70 p-3">
                 <p className="hud-label text-muted-foreground">{label}</p>
-                <p className="mt-1 truncate font-display text-lg font-bold">{value}</p>
+                <p className="mt-1 truncate font-display text-sm font-bold sm:text-lg">{value}</p>
               </div>
             ))}
           </div>
