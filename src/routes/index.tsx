@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { CategoryCard } from "@/components/app/CategoryCard";
 import { XpBar } from "@/components/app/XpBar";
+import { JoinByDM } from "@/components/app/JoinByDM";
 import { CATEGORIES } from "@/lib/game/data";
 import { dayKey, displayStreak, getLevelInfo, isTaskUnlocked } from "@/lib/game/engine";
 import { game, useGame, useGameHydrated } from "@/lib/game/store";
@@ -160,6 +161,8 @@ function Index() {
           </span>
         </Link>
       </motion.section>
+
+      <JoinByDM />
 
       {/* Gold method */}
       <section className="mt-16">

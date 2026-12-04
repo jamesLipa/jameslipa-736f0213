@@ -231,4 +231,7 @@ export const CONTACT = {
   termsUrl: "https://jameslipa.com/terms.html",
   phone: "+523314020122",
   instagram: "jamesxlipa",
+  /** Facebook page username for Messenger (m.me). Empty = hide Messenger button. */
+  facebook: "",
+  joinMessage: "Hola, quiero unirme a James Lipa | Global Community. ¿Cómo me registro?",
 };
