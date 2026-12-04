@@ -64,26 +64,30 @@ function PlansPage() {
       </p>
 
       <section className="mt-16">
-        <p className="hud-label text-primary">Próximamente</p>
-        <h2 className="mt-2 text-4xl font-extrabold">La tienda está por abrir.</h2>
-        <p className="mt-2 text-muted-foreground">Únete a la lista y gana XP. Te avisamos primero.</p>
+        <p className="hud-label text-primary">Tienda</p>
+        <h2 className="mt-2 text-4xl font-extrabold">Ya abrimos.</h2>
+        <p className="mt-2 text-muted-foreground">Música digital, Arte y Viajes ya están abiertos: entra y gana XP. Lo demás llega pronto.</p>
         <div className="no-scrollbar -mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-5 sm:overflow-visible">
           {COMING_SOON.map((c) => {
             const joined = s.waitlist.includes(c.id);
             return (
-              <motion.button
+              <motion.a
                 key={c.id}
+                href={c.url}
+                target={c.url ? "_blank" : undefined}
+                rel={c.url ? "noreferrer" : undefined}
+                role={c.url ? undefined : "button"}
                 whileTap={{ scale: 0.94 }}
                 whileHover={{ y: -4 }}
                 onClick={() => game.joinWaitlist(c.id, c.name)}
-                className={cn("glass flex w-36 shrink-0 flex-col items-start gap-6 rounded-3xl p-4 text-left sm:w-auto", joined && "ring-1 ring-primary/50")}
+                className={cn("glass flex cursor-pointer w-36 shrink-0 flex-col items-start gap-6 rounded-3xl p-4 text-left sm:w-auto", joined && "ring-1 ring-primary/50")}
               >
                 <span className="text-3xl">{c.emoji}</span>
                 <span>
                   <span className="block font-display text-base font-bold leading-tight">{c.name}</span>
-                  <span className={cn("hud-label mt-2 block", joined ? "text-primary" : "text-muted-foreground")}>{joined ? "✓ En la lista" : "Avísame +10 XP"}</span>
+                  <span className={cn("hud-label mt-2 block", joined ? "text-primary" : "text-muted-foreground")}>{c.url ? (joined ? "✓ Abierto · ver otra vez" : "Abrir +10 XP") : joined ? "✓ En la lista" : "Avísame +10 XP"}</span>
                 </span>
-              </motion.button>
+              </motion.a>
             );
           })}
         </div>

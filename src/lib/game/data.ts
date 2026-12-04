@@ -119,11 +119,15 @@ export function getPlan(id: string): Plan | undefined {
   return PLANS.find((p) => p.id === id);
 }
 
-export const COMING_SOON = [
-  { id: "viajes", name: "Viajes", emoji: "✈️" },
+const IG_URL = "https://instagram.com/jamesxlipa";
+
+/** Store items. `url` = already open: tapping opens it and gives the one-time XP. */
+export const COMING_SOON: { id: string; name: string; emoji: string; url?: string }[] = [
+  { id: "viajes", name: "Viajes", emoji: "✈️", url: IG_URL },
   { id: "ropa", name: "Ropa casual urbana", emoji: "🧢" },
-  { id: "musica", name: "Música digital", emoji: "🎧" },
-  { id: "arte", name: "Arte", emoji: "🎨" },
+  // TODO: replace with the music platform links once the user shares them.
+  { id: "musica", name: "Música digital", emoji: "🎧", url: IG_URL },
+  { id: "arte", name: "Arte", emoji: "🎨", url: IG_URL },
   { id: "albums", name: "Álbumes físicos", emoji: "💿" },
 ];
 
