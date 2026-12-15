@@ -46,7 +46,7 @@ async function save(userId: string, state: GameState) {
   set({ status: "saving" });
   const { error } = await supabase
     .from("player_progress")
-    .upsert({ user_id: userId, state: state as unknown as Json }, { onConflict: "user_id" });
+    .upsert({ user_id: userId, state: state as unknown as NonNullable<Json> }, { onConflict: "user_id" });
   set({ status: error ? "error" : "saved" });
 }
 
