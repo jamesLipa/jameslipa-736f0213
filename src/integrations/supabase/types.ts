@@ -16,17 +16,18 @@ export type Database = {
     Tables: {
       player_progress: {
         Row: {
-          state: Json
+          state: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          state?: Json
+          state?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          state?: Json
+          state?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -42,6 +43,7 @@ export type Database = {
           instagram: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           artist_name?: string | null
           avatar_url?: string | null
