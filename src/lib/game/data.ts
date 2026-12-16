@@ -82,6 +82,54 @@ export const CATEGORIES: Category[] = RAW.map(([slug, name, description, group, 
   ],
 }));
 
+export const ANNUAL_MISSION_COUNT = 365;
+export const ANNUAL_MISSION_XP = 40;
+
+const ANNUAL_PHASES = [
+  ["Raíz", "Reconoce tu punto de partida y lo que quieres transformar"],
+  ["Referencias", "Observa referentes y encuentra tu propia dirección"],
+  ["Identidad", "Define una voz y un estilo que puedas reconocer como tuyos"],
+  ["Práctica", "Convierte la intención en práctica constante"],
+  ["Prototipo", "Haz una primera versión concreta de tu proyecto"],
+  ["Oferta", "Explica con claridad el valor que entregas a otras personas"],
+  ["Audiencia", "Acércate a las personas que quieren lo que estás creando"],
+  ["Lanzamiento", "Comparte tu trabajo y consigue retroalimentación real"],
+  ["Sistemas", "Crea un proceso que puedas repetir sin perder calidad"],
+  ["Alianzas", "Busca colaboraciones que multipliquen el alcance de tu proyecto"],
+  ["Crecimiento", "Mide resultados y mejora lo que sí funciona"],
+  ["Legado", "Consolida tu aprendizaje y compártelo con la comunidad"],
+] as const;
+
+const ANNUAL_ACTIONS = [
+  ["Primera pista", "Observa una referencia y anota qué puedes aprender de ella sin copiarla."],
+  ["Idea concreta", "Escribe una idea pequeña que puedas convertir hoy en una acción observable."],
+  ["Manos a la obra", "Crea un borrador, boceto, lista o prueba sencilla de tu idea."],
+  ["Ojos externos", "Pide una opinión específica a una persona y registra lo más útil que te diga."],
+  ["Mejora visible", "Cambia un detalle de tu borrador usando lo que aprendiste y explica por qué."],
+  ["Compártelo", "Presenta tu avance a alguien o publícalo en el canal que elijas."],
+  ["Cierra el ciclo", "Revisa tu avance, registra un aprendizaje y define el siguiente paso."],
+] as const;
+
+/** One deterministic mission from the 365-day journey of a category. */
+export function annualMission(slug: string, day: number): MicroTask | undefined {
+  const category = getCategory(slug);
+  if (!category || !Number.isInteger(day) || day < 1 || day > ANNUAL_MISSION_COUNT) return undefined;
+  const phase = ANNUAL_PHASES[Math.min(ANNUAL_PHASES.length - 1, Math.floor((day - 1) / 32))]!;
+  const action = ANNUAL_ACTIONS[(day - 1) % ANNUAL_ACTIONS.length]!;
+  const anchor = category.tasks[(day - 1) % category.tasks.length]!;
+  return {
+    id: `${slug}:365:${day}`,
+    title: `Día ${String(day).padStart(3, "0")} · ${action[0]}`,
+    prompt: `${phase[1]} en ${category.name}. ${action[1]} Retoma este reto: “${anchor.prompt}”. Escribe qué hiciste y qué aprendiste.`,
+    minutes: [10, 15, 20][(day - 1) % 3]!,
+    xp: ANNUAL_MISSION_XP,
+  };
+}
+
+export function annualMissionsFor(slug: string): MicroTask[] {
+  return Array.from({ length: ANNUAL_MISSION_COUNT }, (_, i) => annualMission(slug, i + 1)!);
+}
+
 export function getCategory(slug: string): Category | undefined {
   return CATEGORIES.find((c) => c.slug === slug);
 }
@@ -221,6 +269,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "first-purchase", name: "Ya estoy dentro", description: "Completa tu primer registro", icon: "🔑" },
   { id: "level-3", name: "Builder", description: "Alcanza el nivel 03", icon: "💎" },
   { id: "ai-first", name: "A tu medida", description: "Completa tu primera misión personalizada", icon: "✨" },
+  { id: "annual-first", name: "Rumbo 365", description: "Completa tu primera misión del reto 365", icon: "🧭" },
+  { id: "annual-category", name: "Un año de creación", description: "Completa las 365 misiones de una categoría", icon: "🌟" },
+  { id: "all-categories", name: "Universo completo", description: "Completa el reto 365 en las 26 categorías", icon: "🪐" },
 ];
 
 /** Shown on every registration plan, the cart and checkout. */
@@ -228,6 +279,9 @@ export const PAYMENT_FACILITIES = {
   title: "Facilidades de pago disponibles",
   detail: "Pregunta por las opciones de pago de tu plan por WhatsApp.",
 };
+
+/** Payment periods requested by the community. Prices are intentionally not invented. */
+export const MEMBERSHIP_PERIODS = ["Semana", "Quincena", "Mensualidad", "Trimestre", "Semestre", "Anualidad"] as const;
 
 export const CONTACT = {
   whatsapp: "5213312345233",

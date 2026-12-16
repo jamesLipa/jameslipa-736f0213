@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Clock, Lock, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { AiMissions } from "@/components/app/AiMissions";
+import { AnnualMissions } from "@/components/app/AnnualMissions";
 import { ShareButton } from "@/components/app/ShareProgress";
 import { XpBar } from "@/components/app/XpBar";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -12,7 +13,7 @@ import { categoryProgress, isTaskUnlocked, type AiTask } from "@/lib/game/engine
 import { game, useGame } from "@/lib/game/store";
 import { cn } from "@/lib/utils";
 
-type SheetTask = { id: string; title: string; prompt: string; minutes: number; xp: number; steps: string[]; ai: AiTask["kind"] | null };
+type SheetTask = { id: string; title: string; prompt: string; minutes: number; xp: number; steps: string[]; ai: AiTask["kind"] | null; annual?: boolean };
 
 export const Route = createFileRoute("/categorias/$slug")({
   loader: ({ params }) => {
@@ -152,6 +153,8 @@ function CategoryPage() {
           )}
         </AnimatePresence>
 
+        <AnnualMissions slug={slug} onOpen={(t) => setActive({ ...t, steps: [], ai: null, annual: true })} />
+
         <AiMissions slug={slug} onOpen={(t) => setActive({ ...t, ai: t.kind })} />
 
         <Link
@@ -194,7 +197,7 @@ function TaskSheet({ task, onClose }: { task: SheetTask | null; onClose: () => v
         {task && (
           <div>
             <p className={cn("hud-label", task.ai ? "text-gold" : "text-primary")}>
-              {task.ai === "mision" ? "Misión personalizada" : task.ai ? "Micro tarea extra" : "Micro tarea"} · {task.minutes} min · +{task.xp} XP
+              {task.ai === "mision" ? "Misión personalizada" : task.ai ? "Micro tarea extra" : task.annual ? "Misión del reto 365" : "Micro tarea"} · {task.minutes} min · +{task.xp} XP
             </p>
             <SheetTitle className="mt-2 font-display text-3xl font-extrabold">{task.title}</SheetTitle>
             <SheetDescription className="mt-1 text-base text-muted-foreground">{task.prompt}</SheetDescription>
@@ -219,7 +222,7 @@ function TaskSheet({ task, onClose }: { task: SheetTask | null; onClose: () => v
                   e.preventDefault();
                   const r = btnRef.current?.getBoundingClientRect();
                   const origin = r ? { x: r.left + r.width / 2, y: r.top } : undefined;
-                  const ok = task.ai ? game.completeAiTask(task.id, answer, origin) : game.completeTask(task.id, answer, origin);
+                  const ok = task.ai ? game.completeAiTask(task.id, answer, origin) : task.annual ? game.completeAnnualMission(task.id, answer, origin) : game.completeTask(task.id, answer, origin);
                   if (ok) {
                     setAnswer("");
                     setTimeout(onClose, 450);

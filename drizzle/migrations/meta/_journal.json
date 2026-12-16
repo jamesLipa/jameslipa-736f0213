@@ -15,6 +15,20 @@
       "when": 1795307505492,
       "tag": "0001_create_profiles_and_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797418057800,
+      "tag": "0002_expand_social_music_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797418215799,
+      "tag": "0003_add_community_discovery_and_incognito",
+      "breakpoints": true
     }
   ]
 }

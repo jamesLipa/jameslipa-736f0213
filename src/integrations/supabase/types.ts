@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      community_profile_cards: {
+        Row: {
+          apple_music_url: string | null
+          artist_name: string | null
+          avatar_url: string | null
+          bio: string | null
+          city: string | null
+          display_name: string | null
+          hobbies: string[]
+          id: string
+          instagram: string | null
+          looking_for: string | null
+          music_genres: string[]
+          soundcloud_url: string | null
+          spotify_url: string | null
+          updated_at: string
+          youtube_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          apple_music_url?: string | null
+          artist_name?: string | null
+          avatar_url?: string | null
+          bio?: string | null
+          city?: string | null
+          display_name?: string | null
+          hobbies?: string[]
+          id: string
+          instagram?: string | null
+          looking_for?: string | null
+          music_genres?: string[]
+          soundcloud_url?: string | null
+          spotify_url?: string | null
+          updated_at?: string
+          youtube_url?: string | null
+        }
+        Update: {
+          apple_music_url?: string | null
+          artist_name?: string | null
+          avatar_url?: string | null
+          bio?: string | null
+          city?: string | null
+          display_name?: string | null
+          hobbies?: string[]
+          id?: string
+          instagram?: string | null
+          looking_for?: string | null
+          music_genres?: string[]
+          soundcloud_url?: string | null
+          spotify_url?: string | null
+          updated_at?: string
+          youtube_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_profile_cards_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_progress: {
         Row: {
           state: NonNullable<Json>
@@ -33,34 +96,104 @@ export type Database = {
         }
         Relationships: []
       }
-      profiles: {
+      profile_interactions: {
         Row: {
-          artist_name: string | null
-          avatar_url: string | null
+          actor_id: string
           created_at: string
-          display_name: string | null
-          id: string
-          instagram: string | null
-          updated_at: string
+          kind: string
+          target_id: string
         }
         ComputedFields: never
         Insert: {
-          artist_name?: string | null
-          avatar_url?: string | null
+          actor_id: string
           created_at?: string
-          display_name?: string | null
-          id: string
-          instagram?: string | null
-          updated_at?: string
+          kind: string
+          target_id: string
         }
         Update: {
+          actor_id?: string
+          created_at?: string
+          kind?: string
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_interactions_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_interactions_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          apple_music_url: string | null
+          artist_name: string | null
+          avatar_url: string | null
+          bio: string | null
+          city: string | null
+          created_at: string
+          display_name: string | null
+          hobbies: string[]
+          id: string
+          incognito_mode: boolean
+          instagram: string | null
+          is_discoverable: boolean
+          looking_for: string | null
+          music_genres: string[]
+          soundcloud_url: string | null
+          spotify_url: string | null
+          updated_at: string
+          youtube_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          apple_music_url?: string | null
           artist_name?: string | null
           avatar_url?: string | null
+          bio?: string | null
+          city?: string | null
           created_at?: string
           display_name?: string | null
-          id?: string
+          hobbies?: string[]
+          id: string
+          incognito_mode?: boolean
           instagram?: string | null
+          is_discoverable?: boolean
+          looking_for?: string | null
+          music_genres?: string[]
+          soundcloud_url?: string | null
+          spotify_url?: string | null
           updated_at?: string
+          youtube_url?: string | null
+        }
+        Update: {
+          apple_music_url?: string | null
+          artist_name?: string | null
+          avatar_url?: string | null
+          bio?: string | null
+          city?: string | null
+          created_at?: string
+          display_name?: string | null
+          hobbies?: string[]
+          id?: string
+          incognito_mode?: boolean
+          instagram?: string | null
+          is_discoverable?: boolean
+          looking_for?: string | null
+          music_genres?: string[]
+          soundcloud_url?: string | null
+          spotify_url?: string | null
+          updated_at?: string
+          youtube_url?: string | null
         }
         Relationships: []
       }
@@ -69,7 +202,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_view_community_profile: {
+        Args: { profile_id: string; viewer: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

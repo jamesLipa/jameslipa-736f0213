@@ -35,7 +35,7 @@ function CategoriesPage() {
     <div className="mx-auto max-w-6xl px-4 pt-8">
       <p className="hud-label text-primary">26 categorías · {started} en progreso</p>
       <h1 className="mt-2 text-5xl font-extrabold sm:text-6xl">Explora tu universo.</h1>
-      <p className="mt-2 max-w-md text-muted-foreground">26 caminos para transformar tus ideas en proyectos reales. Cada una tiene 4 micro tareas.</p>
+      <p className="mt-2 max-w-lg text-muted-foreground">26 caminos para transformar tus ideas en proyectos reales. Cada una tiene 4 micro tareas iniciales y un recorrido de 365 misiones.</p>
 
       <div className="glass mt-6 flex items-center gap-2 rounded-full px-4">
         <Search className="size-4 text-muted-foreground" />

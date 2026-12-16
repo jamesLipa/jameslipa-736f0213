@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, CATEGORIES, LEVELS, LEVEL_MISSIONS, findTask, getCategory, getPlan, type Achievement, type Level, type LevelMissionStyle } from "./data";
+import { ACHIEVEMENTS, ANNUAL_MISSION_COUNT, CATEGORIES, LEVELS, LEVEL_MISSIONS, annualMission, findTask, getCategory, getPlan, type Achievement, type Level, type LevelMissionStyle } from "./data";
 
 export type Purchase = {
   id: string;
@@ -56,6 +56,8 @@ export type GameState = {
   achievements: string[];
   waitlist: string[];
   aiTasks: AiTask[];
+  wishlist: string[];
+  lastStreakRepair: string | null;
   soundOn: boolean;
   introSeen: boolean;
 };
@@ -73,6 +75,8 @@ export const INITIAL_STATE: GameState = {
   achievements: [],
   waitlist: [],
   aiTasks: [],
+  wishlist: [],
+  lastStreakRepair: null,
   soundOn: true,
   introSeen: false,
 };
@@ -156,6 +160,23 @@ export function categoryProgress(state: GameState, slug: string): { done: number
   return { done: cat.tasks.filter((t) => state.completed[t.id]).length, total: cat.tasks.length };
 }
 
+export function annualCategoryProgress(state: GameState, slug: string): { done: number; total: number } {
+  if (!getCategory(slug)) return { done: 0, total: 0 };
+  let done = 0;
+  for (let day = 1; day <= ANNUAL_MISSION_COUNT; day += 1) {
+    if (state.completed[`${slug}:365:${day}`]) done += 1;
+  }
+  return { done, total: ANNUAL_MISSION_COUNT };
+}
+
+export function isAnnualMissionUnlocked(state: GameState, taskId: string): boolean {
+  const match = /^(.+):365:(\d+)$/.exec(taskId);
+  if (!match) return false;
+  const day = Number(match[2]);
+  if (!annualMission(match[1] ?? "", day)) return false;
+  return day === 1 || Boolean(state.completed[`${match[1]}:365:${day - 1}`]);
+}
+
 export function evaluateAchievements(state: GameState, today: string): string[] {
   const earned: string[] = [];
   const doneCount = Object.keys(state.completed).length;
@@ -170,6 +191,10 @@ export function evaluateAchievements(state: GameState, today: string): string[] 
   if (state.purchases.length >= 1) earned.push("first-purchase");
   if (getLevelInfo(state.xp).current.level >= 3) earned.push("level-3");
   if ((state.aiTasks ?? []).some((t) => state.completed[t.id])) earned.push("ai-first");
+  const annualDone = CATEGORIES.map((c) => annualCategoryProgress(state, c.slug).done);
+  if (annualDone.some((done) => done >= 1)) earned.push("annual-first");
+  if (annualDone.some((done) => done === ANNUAL_MISSION_COUNT)) earned.push("annual-category");
+  if (annualDone.every((done) => done === ANNUAL_MISSION_COUNT)) earned.push("all-categories");
   return earned;
 }
 
@@ -219,6 +244,16 @@ export function completeTask(state: GameState, taskId: string, answer: string, n
   if (state.completed[taskId]) throw new GameError("Ya completaste esta tarea");
   if (!isTaskUnlocked(state, taskId)) throw new GameError("Completa la tarea anterior primero");
   return applyCompletion(state, taskId, found.task.xp, answer, now);
+}
+
+export function completeAnnualMission(state: GameState, taskId: string, answer: string, now: Date): Outcome {
+  const match = /^(.+):365:(\d+)$/.exec(taskId);
+  const task = match ? annualMission(match[1] ?? "", Number(match[2])) : undefined;
+  if (!task) throw new GameError("Misión del reto 365 no encontrada");
+  if (!hasRegistration(state)) throw new GameError("Completa tu registro para desbloquear el reto 365");
+  if (state.completed[taskId]) throw new GameError("Ya completaste esta misión");
+  if (!isAnnualMissionUnlocked(state, taskId)) throw new GameError("Completa la misión anterior primero");
+  return applyCompletion(state, taskId, task.xp, answer, now);
 }
 
 export function hasRegistration(state: GameState): boolean {
@@ -345,13 +380,35 @@ export function joinWaitlist(state: GameState, id: string, now: Date): Outcome {
   return finalize(state, next, WAITLIST_XP, 0, dayKey(now));
 }
 
+export function toggleWishlist(state: GameState, slug: string): { state: GameState; wishlisted: boolean } {
+  if (!getCategory(slug)) throw new GameError("Categoría no encontrada");
+  const current = state.wishlist ?? [];
+  const wishlisted = !current.includes(slug);
+  return { state: { ...state, wishlist: wishlisted ? [...current, slug] : current.filter((id) => id !== slug) }, wishlisted };
+}
+
+export const STREAK_REPAIR_COOLDOWN_DAYS = 30;
+
+/** One missed day can be repaired once every 30 days; older gaps start a fresh streak. */
+export function canRestoreStreak(state: GameState, today: string): boolean {
+  if (!state.lastActiveDay || state.streak < 1 || daysBetween(state.lastActiveDay, today) !== 2) return false;
+  return !state.lastStreakRepair || daysBetween(state.lastStreakRepair, today) >= STREAK_REPAIR_COOLDOWN_DAYS;
+}
+
+export function restoreStreak(state: GameState, today: string): GameState {
+  if (!canRestoreStreak(state, today)) throw new GameError("Esta racha no se puede recuperar todavía");
+  const yesterday = new Date(`${today}T12:00:00`);
+  yesterday.setDate(yesterday.getDate() - 1);
+  return { ...state, lastActiveDay: dayKey(yesterday), lastStreakRepair: today };
+}
+
 export function formatMXN(n: number): string {
   return `$${n.toLocaleString("es-MX")} MXN`;
 }
 
 /** True when a state holds anything worth keeping (XP, tasks, purchases, missions or a cart). */
 export function hasProgress(state: GameState): boolean {
-  return state.xp > 0 || Object.keys(state.completed).length > 0 || state.purchases.length > 0 || (state.aiTasks ?? []).length > 0 || state.cart.length > 0;
+  return state.xp > 0 || Object.keys(state.completed).length > 0 || state.purchases.length > 0 || (state.aiTasks ?? []).length > 0 || state.cart.length > 0 || (state.wishlist ?? []).length > 0;
 }
 
 const union = <T,>(a: T[], b: T[]) => [...new Set([...a, ...b])];
@@ -383,6 +440,8 @@ export function mergeProgress(device: GameState, account: GameState): GameState 
     achievements: union(account.achievements, device.achievements),
     waitlist: union(account.waitlist, device.waitlist),
     aiTasks: byId(account.aiTasks ?? [], device.aiTasks ?? []),
+    wishlist: union(account.wishlist ?? [], device.wishlist ?? []),
+    lastStreakRepair: laterDay(device.lastStreakRepair, account.lastStreakRepair),
     soundOn: device.soundOn,
     introSeen: device.introSeen || account.introSeen,
   };

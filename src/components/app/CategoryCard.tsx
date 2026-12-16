@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { Check } from "lucide-react";
+import { Check, Heart } from "lucide-react";
 
 import type { Category } from "@/lib/game/data";
 import { categoryProgress } from "@/lib/game/engine";
@@ -11,9 +11,10 @@ export function CategoryCard({ category, className }: { category: Category; clas
   const s = useGame();
   const { done, total } = categoryProgress(s, category.slug);
   const complete = done === total;
+  const wishlisted = (s.wishlist ?? []).includes(category.slug);
 
   return (
-    <motion.div whileHover={{ y: -6 }} whileTap={{ scale: 0.97 }} transition={{ type: "spring", stiffness: 300, damping: 20 }} className={className}>
+    <motion.div whileHover={{ y: -6 }} whileTap={{ scale: 0.97 }} transition={{ type: "spring", stiffness: 300, damping: 20 }} className={cn("relative", className)}>
       <Link
         to="/categorias/$slug"
         params={{ slug: category.slug }}
@@ -34,7 +35,7 @@ export function CategoryCard({ category, className }: { category: Category; clas
           <span className="glass rounded-full px-2 py-0.5 font-mono text-[0.65rem] font-bold">{String(category.number).padStart(2, "0")}</span>
         </div>
         {complete && (
-          <span className="bg-gold-gradient absolute right-3 top-3 grid size-7 place-items-center rounded-full text-gold-foreground">
+          <span className="bg-gold-gradient absolute left-3 top-11 grid size-7 place-items-center rounded-full text-gold-foreground">
             <Check className="size-4" />
           </span>
         )}
@@ -48,6 +49,14 @@ export function CategoryCard({ category, className }: { category: Category; clas
           </div>
         </div>
       </Link>
+      <motion.button
+        whileTap={{ scale: 0.8 }}
+        onClick={() => game.toggleWishlist(category.slug)}
+        aria-label={wishlisted ? `Quitar ${category.name} de mi wishlist` : `Guardar ${category.name} en mi wishlist`}
+        className={cn("glass absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full", wishlisted && "bg-gold-gradient text-gold-foreground shadow-gold")}
+      >
+        <Heart className={cn("size-4", wishlisted && "fill-current")} />
+      </motion.button>
     </motion.div>
   );
 }

@@ -135,6 +135,20 @@ export const game = {
     }
   },
 
+  completeAnnualMission(taskId: string, answer: string, origin?: { x: number; y: number }): boolean {
+    try {
+      const outcome = engine.completeAnnualMission(state, taskId, answer, new Date());
+      setState(outcome.state);
+      vibrate([20, 35, 20]);
+      void confettiBurst("small", origin ? { x: origin.x / window.innerWidth, y: origin.y / window.innerHeight } : undefined);
+      celebrate(outcome, "Reto 365", origin);
+      return true;
+    } catch (e) {
+      fail(e);
+      return false;
+    }
+  },
+
   completeAiTask(taskId: string, answer: string, origin?: { x: number; y: number }): boolean {
     try {
       const outcome = engine.completeAiTask(state, taskId, answer, new Date());
@@ -233,6 +247,31 @@ export const game = {
     setState(outcome.state);
     toast.success(`Te avisaremos de ${name}`);
     celebrate(outcome, "Lista de espera");
+  },
+
+  toggleWishlist(slug: string) {
+    try {
+      const result = engine.toggleWishlist(state, slug);
+      setState(result.state);
+      play(result.wishlisted ? "add" : "remove");
+      vibrate(result.wishlisted ? [15, 30, 15] : 12);
+      toast.success(result.wishlisted ? "Guardada en tu wishlist" : "Salió de tu wishlist");
+      if (result.wishlisted) void confettiBurst("small");
+    } catch (e) {
+      fail(e);
+    }
+  },
+
+  restoreStreak() {
+    try {
+      setState(engine.restoreStreak(state, engine.dayKey(new Date())));
+      play("unlock");
+      vibrate([25, 40, 25]);
+      void confettiBurst("gold");
+      toast.success("🔥 Tu racha fue recuperada", { description: "Completa una misión hoy para continuarla." });
+    } catch (e) {
+      fail(e);
+    }
   },
 
   toggleSound() {
